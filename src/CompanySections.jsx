@@ -1,3 +1,4 @@
+import Arrow from './Arrow.jsx';
 import React from 'react';
 const A=import.meta.env.BASE_URL+'assets/';
 export function FactoryDetails({lang}){
@@ -7,9 +8,9 @@ export function FactoryDetails({lang}){
  <div className="sectionHeading"><h2>{[t('Manufacturing','生产制造'),t('Quality control','品质检测'),t('Warehousing & shipping','仓储物流')][i]}</h2></div>
  <div className="factoryGrid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, '+(ids.length===2?'360':'270')+'px),1fr))'}}>
  {ids.map(id=><FactoryPhoto key={id} id={id} lang={lang}/>)}</div></section>)}
- <div className="qualityPanel"><h3>{t('Assembly and testing','装配与测试')}</h3><p>{t('The catalogue documents motor assembly lines, integrated test instruments, test benches and noise testing. Contact our team for model-specific inspection requirements and technical documentation.','画册展示了电机装配线、综合测试设备、测试台和静音测试环节。具体型号的检验要求及技术资料，请联系团队获取。')}</p><a className="textLink" href={import.meta.env.BASE_URL+"contact/"}>{t('Discuss quality requirements ↗','咨询质量要求 ↗')}</a></div></section>
+ <div className="qualityPanel"><h3>{t('Assembly and testing','装配与测试')}</h3><p>{t('The catalogue documents motor assembly lines, integrated test instruments, test benches and noise testing. Contact our team for model-specific inspection requirements and technical documentation.','画册展示了电机装配线、综合测试设备、测试台和静音测试环节。具体型号的检验要求及技术资料，请联系团队获取。')}</p><a className="textLink" href={import.meta.env.BASE_URL+"contact/"}>{t('Discuss quality requirements','咨询质量要求')}<Arrow kind="out"/></a></div></section>
 }
-export function DownloadCenter({lang}){const en=lang==='en';return <section id="downloads" className="downloadCenter wrap"><p className="eyebrow">DOWNLOAD CENTER</p><h2>{en?'Product resources, in one place.':'产品资料，集中下载。'}</h2><p className="sectionIntro">{en?'Find model specifications, wiring diagrams and accessories in our product catalogue.':'在产品目录中查看型号参数、接线图及配件资料。'}</p><article className="downloadCard"><div className="pdfBadge">PDF</div><div><h3>{en?'2026 product catalogue':'2026 产品目录'}</h3><p>{en?'Chinese catalogue · 66.1 MB · Full edition':'中文版 · 66.1 MB · 完整版'}</p></div><div className="downloadActions"><a className="button" href={A+'yongxin-catalog-2026.pdf'} download>{en?'Download PDF ↓':'下载 PDF ↓'}</a><a className="textLink" href={A+'yongxin-catalog-2026.pdf'} target="_blank" rel="noreferrer">{en?'Preview ↗':'在线预览 ↗'}</a></div></article></section>}
+export function DownloadCenter({lang}){const en=lang==='en';return <section id="downloads" className="downloadCenter wrap"><p className="eyebrow">DOWNLOAD CENTER</p><h2>{en?'Product resources, in one place.':'产品资料，集中下载。'}</h2><p className="sectionIntro">{en?'Find model specifications, wiring diagrams and accessories in our product catalogue.':'在产品目录中查看型号参数、接线图及配件资料。'}</p><article className="downloadCard"><div className="pdfBadge">PDF</div><div><h3>{en?'2026 product catalogue':'2026 产品目录'}</h3><p>{en?'Chinese catalogue · 66.1 MB · Full edition':'中文版 · 66.1 MB · 完整版'}</p></div><div className="downloadActions"><a className="button" href={A+'yongxin-catalog-2026.pdf'} download>{en?'Download PDF':'下载 PDF'}<Arrow kind="download"/></a><a className="textLink" href={A+'yongxin-catalog-2026.pdf'} target="_blank" rel="noreferrer">{en?'Preview':'在线预览'}<Arrow kind="out"/></a></div></article></section>}
 export const updates = [{
   slug:'bilingual-website',
   date:'2026-11-17',
@@ -24,15 +25,15 @@ export function CompanyNews({lang,home,slug}){
  const news=import.meta.env.BASE_URL+'news/';
  return <section id="news" className="companyNews wrap">
  <p className="eyebrow">COMPANY NEWS</p>
- {slug?<a className="textLink" href={news}>{en?'← All news':'← 全部动态'}</a>:<h2>{en?'Updates from Yongxin.':'甬欣动态。'}</h2>}
+ {slug?<a className="textLink" href={news}><Arrow kind="back"/>{en?'All news':'全部动态'}</a>:<h2>{en?'Updates from Yongxin.':'甬欣动态。'}</h2>}
  {list.map(post=><article className="newsCard" key={post.slug}>
  <time dateTime={post.date}>{post.date.replaceAll('-','.')}</time>
  <span>{post.category[index]}</span><h3>{post.title[index]}</h3>
  {(!home||slug)&&<p>{post.body[index]}</p>}
- {slug?<a className="textLink" href={import.meta.env.BASE_URL+"products/"}>{en?'Explore products ↗':'浏览产品 ↗'}</a>
- :<a className="textLink stretched" href={news+post.slug+'/'}>{en?'Read more ↗':'阅读全文 ↗'}</a>}
+ {slug?<a className="textLink" href={import.meta.env.BASE_URL+"products/"}>{en?'Explore products':'浏览产品'}<Arrow kind="out"/></a>
+ :<a className="textLink stretched" href={news+post.slug+'/'}>{en?'Read more':'阅读全文'}<Arrow kind="out"/></a>}
  </article>)}
- {home?<a className="textLink" href={news}>{en?'All news ↗':'全部动态 ↗'}</a>:<div className="companySocial"><h3>{en?'Stay in touch':'与甬欣保持联系'}</h3><a href="https://wa.me/8613906681398" target="_blank" rel="noopener noreferrer"><ContactIcon type="whatsapp"/><span>WhatsApp ↗</span></a><a href={import.meta.env.BASE_URL+"contact/"}><ContactIcon type="wechat"/><span>{en?'WeChat contact ↗':'微信联系 ↗'}</span></a><a href="mailto:info@yxtubularmotor.com"><ContactIcon type="email"/><span>Email ↗</span></a></div>}</section>}
+ {home?<a className="textLink" href={news}>{en?'All news':'全部动态'}<Arrow kind="out"/></a>:<div className="companySocial"><h3>{en?'Stay in touch':'与甬欣保持联系'}</h3><a href="https://wa.me/8613906681398" target="_blank" rel="noopener noreferrer"><ContactIcon type="whatsapp"/><span>WhatsApp <Arrow kind="out"/></span></a><a href={import.meta.env.BASE_URL+"contact/"}><ContactIcon type="wechat"/><span>{en?'WeChat contact':'微信联系'}<Arrow kind="out"/></span></a><a href="mailto:info@yxtubularmotor.com"><ContactIcon type="email"/><span>Email <Arrow kind="out"/></span></a></div>}</section>}
 
 function ContactIcon({type}){return <svg className="contactChannelIcon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">{type==='email'?<g fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/></g>:type==='wechat'?<><path fill="currentColor" d="M9.2 3C4.7 3 1 5.9 1 9.5c0 2 1.1 3.8 3 5l-.7 2.4 2.8-1.4c.9.3 1.9.5 3 .5.3 0 .6 0 .9-.1a6.2 6.2 0 0 1-.8-3c0-3.6 3.4-6.5 7.6-6.5h.3C15.8 4.4 12.8 3 9.2 3Z"/><path fill="currentColor" d="M23 13c0-2.9-2.8-5.2-6.3-5.2s-6.3 2.3-6.3 5.2 2.8 5.2 6.3 5.2c.8 0 1.6-.1 2.4-.4l2.3 1.2-.6-2c1.4-1 2.2-2.4 2.2-4Z"/><g fill="white"><circle cx="6" cy="8" r="1"/><circle cx="11.7" cy="8" r="1"/><circle cx="14.5" cy="12" r=".8"/><circle cx="19" cy="12" r=".8"/></g></>:<g fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a9 9 0 0 1-13.3 7.9L3 21l1.6-4.7A9 9 0 1 1 21 11.5Z"/><path d="m8 7 2-.5 1.2 2.8-1.4 1.1a8 8 0 0 0 3.7 3.7l1.1-1.4 2.8 1.2-.5 2C12 17 7 12 8 7Z"/></g>}</svg>}
 

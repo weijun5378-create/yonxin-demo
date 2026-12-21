@@ -1,3 +1,4 @@
+import Arrow from './Arrow.jsx';
 import "./series.css";
 import {normalizeSearch as norm,applicationTerms} from './search.mjs';
 import React,{useState,useRef,useEffect} from 'react';
@@ -319,7 +320,7 @@ function Results({groups,others,rows,params,setParams,en,exact,url,localize,rese
  <span className="yxFeature">{r?features(r,en):localize(c.desc,en?'en':'zh')}</span>
  {r&&[['torque',t('Rated torque','额定扭矩'),'N·m'],['speed',t('Rated speed','额定转速'),'rpm']].map(([k,label,unit])=>
  <span key={k} className="yxRange"><span>{label}</span>{range(c.items,k)} {unit}</span>)}
- <span className="yxAction">{r&&view!=='list'?t('Models & specifications','查看型号及参数'):t('Details','查看详情')} →</span>
+ <span className="yxAction">{r&&view!=='list'?t('Models & specifications','查看型号及参数'):t('Details','查看详情')} <Arrow kind="right"/></span>
  </button>
  })}
  </div>
@@ -368,7 +369,7 @@ function TechnicalTable({rows,en,exact,quote}){
  <div role="group" aria-label={t('Power supply','电源规格')}>{supplies.map(s=>
   <button key={s} aria-pressed={s===supply} onClick={()=>{choose(s);setHover(null)}}>{label(s)}</button>)}</div>}
  {supply==='pending'&&<p>{t('Additional electrical and dimensional specifications are pending verification.','电气参数及尺寸待核实。')}</p>}
- {overflow&&<small>{t('Scroll horizontally to compare models','左右滑动比较型号')} ↔</small>}
+ {overflow&&<small>{t('Scroll horizontally to compare models','左右滑动比较型号')} <Arrow kind="both"/></small>}
  <div className="yxScroll" ref={wrap} tabIndex={overflow?0:undefined} role="region" aria-label={label(supply)}>
  <table aria-label={rows[0].series+' · '+label(supply)} onMouseLeave={()=>setHover(null)}>
  <thead><tr><th scope="row">{t('Model','产品型号')}</th>
@@ -377,7 +378,7 @@ function TechnicalTable({rows,en,exact,quote}){
  <tr key={key}><th scope="row">{t(a,b)} ({unit})</th>
  {cols.map(m=><td key={m.name} {...attrs(m)}>{m[key]??'—'}</td>)}</tr>)}</tbody>
  <tfoot><tr><th scope="row">{t('Actions','操作')}</th>
- {cols.map(m=><td key={m.name} {...attrs(m)}><a href={quote(m.name,supply)} aria-label={t('Enquire about ','询价 ')+m.name+' '+label(supply)}>{t('Enquire','询价')} ↗</a></td>)}</tr></tfoot>
+ {cols.map(m=><td key={m.name} {...attrs(m)}><a href={quote(m.name,supply)} aria-label={t('Enquire about ','询价 ')+m.name+' '+label(supply)}>{t('Enquire','询价')} <Arrow kind="out"/></a></td>)}</tr></tfoot>
  </table></div></section>
 }
 
@@ -399,7 +400,7 @@ function Drawer({card,title,image,desc,en,exact,url,close,trigger}){
   }
  },[]);
  return <dialog className="yxDrawer" ref={panel} aria-labelledby="yxTitle" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===panel.current&&e.clientX<panel.current.getBoundingClientRect().left)close()}}>
- <div className="yxHead"><h2 id="yxTitle">{title}</h2><button onClick={close} aria-label={t('Close','关闭')}>{t('Close','关闭')} ×</button></div>
+ <div className="yxHead"><h2 id="yxTitle">{title}</h2><button onClick={close} aria-label={t('Close','关闭')}>{t('Close','关闭')} <Arrow kind="close"/></button></div>
  <div className="yxBody">
  <div className={'yxImage'+(r?'':' other')}><img src={image} alt={title}/></div>
  {r?<><h3>Φ{r.diameter} {t('Tubular motor','管状电机')}</h3>
@@ -408,7 +409,7 @@ function Drawer({card,title,image,desc,en,exact,url,close,trigger}){
  <p>{t('Supply','供电')} · {r.power}　{t('Diameter','管径')} · {r.diameter} mm</p>
 <TechnicalTable {...{rows,en,exact,quote}}/>
  </>:<p>{desc}</p>}
- <a className="button" href={quote()}>{r?t('Enquire about series →','咨询该系列 →'):t('Enquire about this product →','咨询此产品 →')}</a>
+ <a className="button" href={quote()}>{r?t('Enquire about series','咨询该系列'):t('Enquire about this product','咨询此产品')}<Arrow kind="right"/></a>
  </div></dialog>
 }
 export default function Products({lang,localize,families,url}){

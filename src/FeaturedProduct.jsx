@@ -1,3 +1,4 @@
+import Arrow from './Arrow.jsx';
 import React from 'react';
 
 const A = import.meta.env.BASE_URL + 'assets/';
@@ -26,7 +27,7 @@ export default function FeaturedProduct({lang, localize, onView}) {
       <strong>IP44</strong>
       </div>
       </div>
-      <button className="button" onClick={onView}>查看产品参数 <span aria-hidden="true">→</span>
+      <button className="button" onClick={onView}>查看产品参数 <Arrow kind="right"/>
       </button>
       </div>
       </section>,
