@@ -1,5 +1,5 @@
-import FeaturedProduct from './FeaturedProduct.jsx';
-import {normalizeSearch,searchProducts} from './search.mjs';
+import "./series.css";
+import {normalizeSearch as norm,applicationTerms} from './search.mjs';
 import React,{useState,useRef,useEffect} from 'react';
 const A=import.meta.env.BASE_URL+'assets/';
 import motorImages from './motorImages.js';
@@ -12,41 +12,6 @@ function features(r,en){
  const code=r.series.slice(4).replace(/DC$/,'');
  const limit=code==='E'?['Electronic limits','电子限位']:['Mechanical limits','机械限位'];
  return [limit,characteristics[code]].map(pair=>pair[en?0:1]).join(' · ');
-}
-function MotorCards({items,en,enquire}){
- const [limit,more]=useState(8);
- return <><style>{`
- .motorRow{border-top:1px solid #ddd;padding-top:44px;content-visibility:auto;contain-intrinsic-size:auto 590px}
- .motorRow .modelName{font-size:clamp(24px,3.15vw,48px);letter-spacing:-.035em;overflow-wrap:anywhere}
- .motorRow .productStage{height:auto;aspect-ratio:1.25}
- .motorRow .productStage img{max-height:43%;object-fit:contain}
- .motorRow .featureCopy{min-width:0;padding-right:0}
- .motorRow .specs{gap:24px}
- .motorRow .specs>div+div{padding-left:24px}
- .motorRow details{margin:0 0 24px}
- .motorRow summary{cursor:pointer;color:var(--green);padding:8px 0}
- .motorRow details p{line-height:1.8;margin-top:8px}
- .moreModels{display:block;margin:46px auto}
- @media(max-width:760px){.motorRow{padding-top:25px}.motorRow .productStage small{bottom:15px;left:18px}.motorRow .modelName{font-size:7vw}}
- `}</style>
- {items.slice(0,limit).map(r=>{
- const diameter=r.series.slice(2,4);
- const spec=models.find(m=>m[0]===r.name);
- return <article className="featured motorRow" key={r.name}>
- <div className="productStage"><img loading="lazy" src={motorImages[r.page]} alt={r.series}/><small>YONGXIN · {r.series}</small></div>
- <div className="featureCopy"><p className="eyebrow">{r.series} · {r.power}</p>
- <h2 className="modelName">{r.name}</h2><div className="greenRule"/>
- <h3>Φ{diameter} {en?'Tubular motor':'管状电机'}</h3>
- <p className="featureLead">{features(r,en)}</p>
- <div className="specs"><div><small>{en?'Rated torque':'额定扭矩'}</small><strong>{r.torque} N·m</strong></div>
- <div><small>{en?'Rated speed':'额定转速'}</small><strong>{r.speed} rpm</strong></div></div>
- <details><summary>{en?'View specifications':'查看产品参数'}</summary>
- <p>{en?'Supply':'供电'} · {r.power} {spec?'230V / 50Hz':''}<br/>{en?'Diameter':'管径'} · {diameter} mm<br/>
- {en?'Torque / speed':'扭矩 / 转速'} · {r.torque} N·m / {r.speed} rpm
- {spec&&<><br/>{spec[3]} W · {spec[4]} A · IP44</>}</p></details>
- <button className="button" onClick={()=>enquire(r.name)}>{en?'Enquire about this model':'咨询此型号'} <span aria-hidden="true">→</span></button></div>
- </article>})}
- {limit<items.length&&<button className="button outline moreModels" onClick={()=>more(limit+8)}>{en?'Show more models':'加载更多型号'}　{limit} / {items.length}</button>}</>
 }
 const models=[['YX35S-3/28',3,28,120,'0.52'],['YX35S-6/17',6,17,120,'0.52'],['YX35S-6/28',6,28,140,'0.60'],['YX35S-10/17',10,17,140,'0.60'],['YX35S-13/12',13,12,150,'0.65']];
 const catalogue = Object.entries({
@@ -223,40 +188,131 @@ const catalogue = Object.entries({
   ]
 }).flatMap(([page,names])=>names.map(name=>{
  const series=name.slice(0,name.lastIndexOf('-'));
+ const diameter=series.slice(2,4);
  const [torque,speed]=name.slice(series.length+1).split('/');
  const power=series.includes('DC')?'DC':'AC';
- return {name,page,series,power,torque,speed};
+ return {diameter,name,page,series,power,torque,speed};
 }));
+
+const unique=(rows,key)=>[...new Set(rows.map(row=>row[key]))];
+const extra=new Map(models.map(row=>[row[0],row]));
+const seriesNames=unique(catalogue,'series');
+const exactSeries=q=>seriesNames.find(x=>norm(x)===norm(q));
+const exactModel=q=>catalogue.find(r=>norm(r.name)===norm(q));
+function matches(r,q){
+ const spec=extra.get(r.name);
+ if(/^(ac|dc)$/i.test(q.trim()))return r.power===q.trim().toUpperCase();
+ const terms=[r.series,r.name,'管状电机 tubular motors',r.power,r.power==='AC'?'交流电机':'直流电机',
+  r.diameter+'mm','Φ'+r.diameter,r.torque+'Nm',r.torque+'N·m',r.speed+'rpm',features(r,true),features(r,false),
+  r.series==='YX35S'?applicationTerms.motor:'',
+  spec?'230V 50Hz IP44 '+spec[3]+'W '+spec[4]+'A 4min 39 522mm 450mm':''];
+ return q.trim().split(/\s+/).every(word=>terms.some(term=>norm(term).includes(norm(word))));
+}
+function Options({label,values,value,change,format=x=>x,en}){
+ return <div className="choice" role="group" aria-label={label}><strong>{label}</strong><div>
+ {['',...values].map(v=><button key={v} aria-pressed={v===value} onClick={()=>change(v)}>{v?format(v):en?'All':'全部'}</button>)}
+ </div></div>
+}
+function Series({rows,en,focus,exact,url}){
+ const r=rows[0],ref=useRef(null);
+ const range=key=>{
+   const values=rows.map(m=>Number(m[key]));
+   return [...new Set([Math.min(...values),Math.max(...values)])].join('–');
+ };
+ const [open,setOpen]=useState(focus);
+ const [detail,setDetail]=useState('');
+ const t=(a,b)=>en?a:b;
+ const quote=name=>url('contact/?'+new URLSearchParams({series:r.series,...(name?{product:name}:{})}));
+ useEffect(()=>{
+  if(focus){
+   setOpen(true);
+   const frame=requestAnimationFrame(()=>ref.current?.querySelector(exact?'.target':'table')?.scrollIntoView({block:'center',behavior:'instant'}));
+   return ()=>cancelAnimationFrame(frame);
+  }
+ },[focus,exact]);
+ return <article className="motorRow" ref={ref}>
+ <div className="featured"><div className="productStage">
+ <img loading="lazy" src={motorImages[r.page]} alt={r.series}/><small>YONGXIN · {r.series}</small></div>
+ <div className="featureCopy"><p className="eyebrow">{r.power} · {t('TUBULAR MOTORS','管状电机')}</p>
+ <h2 className="modelName">{r.series}</h2><div className="greenRule"/>
+ <h3>Φ{r.diameter} {t('Tubular motor','管状电机')}</h3><p className="featureLead">{features(r,en)}</p>
+ <p className="muted">{r.series==='YX35S'?t('Compact drive for roller blinds, zebra blinds, skylight shades and projection screens.','紧凑型驱动，适用于卷帘、斑马帘、天窗帘与投影幕。'):t(
+  'Rated torque: '+range('torque')+' N·m. Rated speed: '+range('speed')+' rpm.',
+  '额定扭矩 '+range('torque')+' N·m，额定转速 '+range('speed')+' rpm。')}</p>
+ <div className="specs"><div><small>{t('Supply','供电')}</small><strong>{r.power}</strong></div>
+ <div><small>{t('Diameter','管径')}</small><strong>{r.diameter} mm</strong></div></div>
+ <div className="seriesActions"><button className="button" aria-expanded={open} onClick={()=>setOpen(!open)}>
+ {open?t('Hide models ↑','收起型号 ↑'):t('Models & specifications ↓','查看全部型号及参数 ↓')}</button>
+ <a className="textLink" href={quote()}>{t('Enquire about series →','咨询该系列 →')}</a></div></div></div>
+ {open&&<div className="comparison"><table aria-label={r.series}>
+ <thead><tr>{(en?['Model','Rated torque','Rated speed','Actions']:['产品型号','额定扭矩','额定转速','操作']).map(x=><th key={x}>{x}</th>)}</tr></thead>
+ <tbody>{rows.map(m=>{
+ const spec=extra.get(m.name);
+ return <React.Fragment key={m.name}><tr className={exact===m.name?'target':''}>
+ <th scope="row">{m.name}</th><td>{m.torque} N·m</td><td>{m.speed} rpm</td>
+ <td><button aria-expanded={detail===m.name} onClick={()=>setDetail(detail===m.name?'':m.name)}>{t('Specs','参数')} {detail===m.name?'−':'+'}</button>
+ <a href={quote(m.name)}>{t('Enquire','询价')} ↗</a></td></tr>
+ {detail===m.name&&<tr><td colSpan="4"><div className="extra">
+ {[ [t('Diameter','管径'),m.diameter+' mm'],[t('Supply','供电'),m.power], [t('Features','特点'),features(m,en)],
+ ...(spec?[[t('Voltage / frequency','电压 / 频率'),'230V / 50Hz'],[t('Power','功率'),spec[3]+' W'],[t('Current','电流'),spec[4]+' A'],
+ [t('Protection','防护等级'),'IP44'],[t('Running time','运行时间'),'4 min'],[t('Maximum turns','最大圈数'),'39'],['L1 / L2','522 / 450 mm']]:[])].map(([k,v])=><span key={k}>{k} · {v}</span>)}
+ </div></td></tr>}</React.Fragment>})}</tbody></table></div>}
+ </article>
+}
 export default function Products({lang,localize,families,url}){
- const initial=new URLSearchParams(location.search).get('category');
- const [filter,setFilter]=useState(families.some(f=>f.id===initial)?initial:'all');
- const [query,setQuery]=useState(''),[selected,setSelected]=useState(null),[model,setModel]=useState(0);
- const dialog=useRef();
- const enquire=name=>location.assign(url('contact/?product='+encodeURIComponent(name)));
- function changeFilter(id){
-   setFilter(id);
-   history.replaceState(null,'',url('products/'+(id==='all'?'':'?category='+id)));
+ const en=lang==='en',t=(a,b)=>en?a:b;
+ const [params,setParams]=useState(()=>new URLSearchParams(location.search));
+ const [selected,select]=useState(null),dialog=useRef();
+ useEffect(()=>{
+  const back=()=>setParams(new URLSearchParams(location.search));
+  addEventListener('popstate',back);return ()=>removeEventListener('popstate',back);
+ },[]);
+ function update(changes,reset=false){
+  const next=new URLSearchParams(reset?'':params);
+  next.delete('featured');
+  for(const [key,value] of Object.entries(changes))value?next.set(key,value):next.delete(key);
+  const href=url('products/')+(next.size?'?'+next:'');
+  if(location.pathname+location.search!==href)history.pushState(null,'',href);
+  setParams(next);
  }
-const show=(item)=>{setSelected(item);setModel(item.modelIndex??0);dialog.current.showModal()};
-useEffect(()=>{
-  const target = new URL(location.href);
-  if (target.searchParams.get('featured') !== 'YX35S') return;
-  show(families[0]);
-  target.searchParams.delete('featured');
-  history.replaceState(null,'',target);
-},[]);
-const searching=query.trim().length>0;
-const results=searching?searchProducts(families,models,query,filter):families.filter(x=>filter==='all'||x.id===filter);
-const [series,setSeries]=useState('');
-const visible=results.filter(x=>x.id!=='motor');
-const matches=['all','motor'].includes(filter)?catalogue.filter(r=>results.some(x=>x.modelName===r.name)||query.trim().split(/\s+/).every(t=>
- normalizeSearch([r.name,features(r,true),features(r,false),r.power,r.power==='DC'?'直流':'交流',r.torque+'Nm',r.speed+'rpm',r.name.slice(2,4)+'mm','管状电机 tubular motor'].join(' ')).includes(normalizeSearch(t)))):[];
-const listed=matches.filter(r=>!series||series===r.series);
-const count=new Set([...(series?[]:visible).map(v=>v.modelName||v.id),...listed.map(r=>r.name)]).size;
-const en=lang==='en';
-return localize(<><section id="products" className="products wrap"><div className="sectionHeading"><div><p className="eyebrow">PRODUCT COLLECTION</p><h2>找到你的驱动方案。</h2></div></div><div className="filters"><div role="group" aria-label="产品分类筛选">{[{id:'all',name:'全部产品'},...families].map(f=><button key={f.id} aria-pressed={filter===f.id} className={filter===f.id?'active':''} onClick={()=>{setSeries('');changeFilter(f.id)}}>{f.name}</button>)}</div><input type="search" aria-label="搜索产品" placeholder={lang==='en'?'Model, application or specification':'搜索型号、应用或参数'} value={query} onChange={e=>{setSeries('');setQuery(e.target.value)}}/>{query&&<button className="searchClear" onClick={()=>{setSeries('');setQuery('')}}>{lang==='en'?'Clear':'清除'}</button>}</div><p className="searchSummary" role="status" aria-live="polite">{searching?(lang==='en'?`${count} matching results`:`找到 ${count} 项结果`):(lang==='en'?'Search listed models, applications or specifications, e.g. YX35S-10/17, roller or 230V.':'支持搜索已录入型号、应用或参数，例如 YX35S-10/17、卷帘、230V。')}</p>{!!matches.length&&<div style={{marginTop:32}}>
-<label>{en?'Motor series':'电机系列'}　<select style={{padding:10,borderRadius:8}} value={series} onChange={e=>setSeries(e.target.value)}>
-<option value="">{en?'All series':'全部系列'}</option>
-{[...new Set(matches.map(r=>r.series))].map(v=><option key={v}>{v}</option>)}</select>　{listed.length} {en?'models':'个型号'}</label>
-<MotorCards key={JSON.stringify([filter,query,series])} items={listed} en={en} enquire={enquire}/></div>}
-{!series&&visible.length>0&&<div className="productGrid">{visible.map(f=><button className="productCard" key={f.resultId||f.id} onClick={()=>show(f)}><div><img src={A+f.img} alt={f.name}/></div><small>{f.en}</small><h3>{f.modelName||f.name}<span aria-hidden="true">↗</span></h3>{f.spec&&<p>{f.spec}</p>}<p>{f.desc}</p></button>)}</div>}{!count&&<div className="empty">未找到相关产品。<button onClick={()=>{setSeries('');setQuery('');setFilter('all')}}>查看全部产品</button></div>}</section>{!searching&&(filter==='all'||filter==='motor')&&<FeaturedProduct lang={lang} localize={localize} onView={()=>show(families[0])}/>}<dialog ref={dialog} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}><button className="close" onClick={()=>dialog.current.close()} aria-label="关闭产品详情">关闭 ×</button>{selected&&<><p className="eyebrow">{selected.en}</p><h2>{selected.id==='motor'?'YX35S · Φ35 管状电机':selected.name}</h2><img className="dialogProduct" src={A+selected.img} alt={selected.name}/><p>{selected.desc}</p>{selected.id==='motor'?<><label>选择型号（AC 230V / 50Hz）<select value={model} onChange={e=>setModel(Number(e.target.value))}>{models.map((m,i)=><option value={i} key={m[0]}>{m[0]}</option>)}</select></label><dl>{[['额定扭矩',models[model][1]+' N·m'],['额定转速',models[model][2]+' rpm'],['额定功率',models[model][3]+' W'],['额定电流',models[model][4]+' A'],['运行时间','4 min'],['防护等级','IP44'],['最大圈数','39'],['L1 / L2','522 / 450 mm']].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>:null}<div className="dialogActions"><button className="button outline" onClick={()=>{enquire(selected.id==='motor'?models[model][0]:selected.en);dialog.current.close();}}>咨询此产品</button></div></>}</dialog></>,lang)}
+ const q=params.get('q')||'',exact=exactModel(q)?.name;
+ const namedSeries=exactSeries(q);
+ const featured=params.get('featured')==='YX35S';
+ const category=params.get('category')||'all';
+ const tubular=category==='motor';
+ const power=tubular?params.get('power')||'':'';
+ const powered=catalogue.filter(m=>!power||m.power===power);
+ const diameters=unique(powered,'diameter');
+ const diameter=tubular&&diameters.includes(params.get('diameter'))?params.get('diameter'):'';
+ const sized=powered.filter(m=>!diameter||m.diameter===diameter);
+ const seriesList=unique(sized,'series');
+ const series=featured?'YX35S':tubular&&seriesList.includes(params.get('series'))?params.get('series'):'';
+ const rows=(tubular||category==='all')?sized.filter(m=>(!series||series===m.series)&&(exact?m.name===exact:namedSeries?m.series===namedSeries:matches(m,q))):[];
+ const groups=unique(rows,'series');
+ const others=families.filter(f=>!/^(ac|dc)$/i.test(q.trim())&&f.id!=='motor'&&(category==='all'||category===f.id)&&q.trim().split(/\s+/).every(w=>norm([f.name,f.en,f.desc,applicationTerms[f.id]].join(' ')).includes(norm(w))));
+ const pickCategory=id=>update({category:id==='all'?'':id},true);
+ function search(value){
+  const override=exactModel(value)||exactSeries(value);
+  update({q:value},!!override);
+ }
+ return localize(<section id="products" className="products wrap">
+ <div className="sectionHeading"><div><p className="eyebrow">PRODUCT COLLECTION</p><h2>找到你的驱动方案。</h2></div></div>
+ <div className="filters"><div role="group" aria-label="产品分类筛选">{[{id:'all',name:'全部产品'},...families].map(f=>
+ <button key={f.id} aria-pressed={category===f.id} className={category===f.id?'active':''} onClick={()=>pickCategory(f.id)}>{f.name}</button>)}</div>
+ <input type="search" aria-label="搜索产品" placeholder={t('Model, application or specification','搜索型号、应用或参数')} value={q} onChange={e=>search(e.target.value)}/>
+ {q&&<button className="searchClear" onClick={()=>search('')}>{t('Clear search','清除搜索')}</button>}</div>
+ {tubular&&<>
+ <Options en={en} label={t('Supply','电源类型')} values={unique(catalogue,'power')} value={power} format={p=>p+t(' motors',p==='AC'?' 交流电机':' 直流电机')} change={power=>update({power,diameter:'',series:''})}/>
+ <Options en={en} label={t('Diameter','电机管径')} values={diameters} value={diameter} format={d=>'Φ'+d+' mm'} change={diameter=>update({diameter,series:''})}/>
+ <Options en={en} label={t('Series','产品系列')} values={seriesList} value={series} change={series=>update({series})}/>
+ </>}
+ <div className="totals"><span role="status">{(tubular||category==='all')&&t(groups.length+' series / '+rows.length+' models','共 '+groups.length+' 个系列 / '+rows.length+' 个型号')}
+ {!!others.length&&(category==='all'?' · ':'')+t(others.length+' product groups',others.length+' 个产品类别')}</span>
+ <button className="textLink" onClick={()=>update({},true)}>{t('Reset filters','重置筛选')}</button></div>
+ {groups.map(id=><Series key={id} rows={exact?catalogue.filter(m=>m.series===id):rows.filter(m=>m.series===id)} en={en} url={url} exact={exact} focus={featured||!!exact}/>)}
+ {!!others.length&&<div className="productGrid">{others.map(f=><button className="productCard" key={f.id} onClick={()=>{select(f);dialog.current.showModal()}}><div><img src={A+f.img} alt={f.name}/></div><small>{f.en}</small><h3>{f.name}<span>↗</span></h3><p>{f.desc}</p></button>)}</div>}
+ {!groups.length&&!others.length&&<p className="empty">{t('No matching products. Try resetting the filters.','未找到相关产品，请尝试重置筛选。')}</p>}
+ <dialog ref={dialog} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}><button className="close" onClick={()=>dialog.current.close()} aria-label="关闭产品详情">关闭 ×</button>
+ {selected&&<><p className="eyebrow">{selected.en}</p><h2>{selected.name}</h2><img className="dialogProduct" src={A+selected.img} alt={selected.name}/><p>{selected.desc}</p><a className="button outline" href={url('contact/?product='+encodeURIComponent(en?selected.en:selected.name))}>咨询此产品</a></>}</dialog>
+ </section>,lang)
+}
