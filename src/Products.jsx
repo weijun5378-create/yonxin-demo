@@ -3,12 +3,19 @@ import {normalizeSearch as norm,applicationTerms} from './search.mjs';
 import React,{useState,useRef,useEffect} from 'react';
 const A=import.meta.env.BASE_URL+'assets/';
 import motorImages from './motorImages.js';
+const seriesInfo={
+ 'YX45E-B':{image:'yx45e-b.webp',summary:['Electronic limits · Parallel wiring','电子限位 · 并联布线'],
+  description:['Wired motor with stall protection and group control. Set limits using the motor head button or the YR18 setting tool.','有线电机，支持堵转保护与群控。可通过电机头部按键或 YR18 设置器设置限位。']},
+ YX45ML:{image:'yx45ml.webp',summary:['Mechanical limits · Clutch release','机械限位 · 离合释放'],
+  description:['Clutch motor controlled by a switch or by a remote with an external receiver.','离合式电机，可通过开关控制，也可搭配外置接收器进行遥控。']}
+};
 const characteristics={
  S:['Standard','标准型'],SQ:['High speed','快速型'],SS:['Ultra-short body','超短型'],SL:['Quiet operation','静音型'],
  E:['Built-in receiver','内置接收'],R:['Built-in receiver','内置接收'],M:['Manual override','手动型'],
  RM:['Manual override · Built-in receiver','手动型 · 内置接收'],'RM-C':['Manual override · Built-in receiver · External 70 W LED','手动型 · 内置接收 · 外接 70W LED 灯']
 };
 function features(r,en){
+ if(seriesInfo[r.series])return seriesInfo[r.series].summary[en?0:1];
  const code=r.series.slice(4).replace(/DC$/,'');
  const limit=code==='E'?['Electronic limits','电子限位']:['Mechanical limits','机械限位'];
  return [limit,characteristics[code]].map(pair=>pair[en?0:1]).join(' · ');
@@ -46,6 +53,7 @@ const catalogue = Object.entries({
     "YX45S-30/15",
     "YX45S-40/15",
     "YX45S-50/12",
+    "YX45S-60/8",
     "YX45S-70/9"
   ],
   "22": [
@@ -72,6 +80,7 @@ const catalogue = Object.entries({
     "YX45R-30/15",
     "YX45R-40/15",
     "YX45R-50/12",
+    "YX45R-60/8",
     "YX45R-70/9"
   ],
   "26": [
@@ -83,6 +92,7 @@ const catalogue = Object.entries({
     "YX45E-30/15",
     "YX45E-40/15",
     "YX45E-50/12",
+    "YX45E-60/8",
     "YX45E-70/9"
   ],
   "32": [
@@ -94,6 +104,7 @@ const catalogue = Object.entries({
     "YX45M-30/15",
     "YX45M-40/15",
     "YX45M-50/12",
+    "YX45M-60/8",
     "YX45M-70/9"
   ],
   "33": [
@@ -105,6 +116,7 @@ const catalogue = Object.entries({
     "YX45RM-30/15",
     "YX45RM-40/15",
     "YX45RM-50/12",
+    "YX45RM-60/8",
     "YX45RM-70/9"
   ],
   "34": [
@@ -116,6 +128,7 @@ const catalogue = Object.entries({
     "YX45RM-C-30/15",
     "YX45RM-C-40/15",
     "YX45RM-C-50/12",
+    "YX45RM-C-60/8",
     "YX45RM-C-70/9"
   ],
   "36": [
@@ -185,6 +198,23 @@ const catalogue = Object.entries({
   ],
   "48": [
     "YX45EDC-15/15"
+  ],
+  "30": [
+    "YX45E-B-10/15",
+    "YX45E-B-10/26",
+    "YX45E-B-20/15",
+    "YX45E-B-20/26",
+    "YX45E-B-30/15",
+    "YX45E-B-40/15",
+    "YX45E-B-50/12",
+    "YX45E-B-60/9",
+    "YX45E-B-70/9"
+  ],
+  "35": [
+    "YX45ML-40/15",
+    "YX45ML-50/12",
+    "YX45ML-60/8",
+    "YX45ML-70/9"
   ]
 }).flatMap(([page,names])=>names.map(name=>{
  const series=name.slice(0,name.lastIndexOf('-'));
@@ -195,7 +225,33 @@ const catalogue = Object.entries({
 }));
 
 const unique=(rows,key)=>[...new Set(rows.map(row=>row[key]))];
-const extra=new Map(models.map(row=>[row[0],row]));
+// AC 230 V / 50 Hz, IP44, 4 min. Values: watts, amps, maximum turns, L1/L2 (mm).
+const extra=new Map(models.map(([name,,,watts,amps])=>[name,[watts,amps,'39','522 / 450']]));
+for(const [name,spec] of Object.entries({
+ "YX45S-60/8": [235, "1.02", "22/36/45", "586/509"],
+ "YX45R-60/8": [235, "1.02", "22/36/45", "655/580"],
+ "YX45E-60/8": [235, "1.02", null, "586/509"],
+ "YX45E-B-10/15": [125, "0.54", null, "555/480"],
+ "YX45E-B-10/26": [150, "0.65", null, "555/480"],
+ "YX45E-B-20/15": [150, "0.65", null, "555/480"],
+ "YX45E-B-20/26": [215, "0.93", null, "655/580"],
+ "YX45E-B-30/15": [200, "0.90", null, "655/580"],
+ "YX45E-B-40/15": [215, "0.93", null, "655/580"],
+ "YX45E-B-50/12": [230, "1.00", null, "655/580"],
+ "YX45E-B-60/9": [244, "1.06", null, "675/600"],
+ "YX45E-B-70/9": [244, "1.06", null, "675/600"],
+ "YX45M-60/8": [235, "1.02", "32", "605/520"],
+ "YX45RM-60/8": [235, "1.02", "32", "775/690"],
+ "YX45RM-C-60/8": [235, "1.02", "32", "775/690"],
+ "YX45ML-40/15": [215, "0.93", "32", "612/520"],
+ "YX45ML-50/12": [230, "1.00", "32", "612/520"],
+ "YX45ML-60/8": [235, "1.02", "32", "612/520"],
+ "YX45ML-70/9": [244, "1.06", "32", "612/520"]
+}))extra.set(name,spec);
+const uses={
+ YX45S:'roller blinds roller shutters roller doors garage doors 卷帘 卷窗 卷门 车库门',
+ YX45R:'roller blinds roller shutters roller doors garage doors 卷帘 卷窗 卷门 车库门'
+};
 const seriesNames=unique(catalogue,'series');
 const exactSeries=q=>seriesNames.find(x=>norm(x)===norm(q));
 const exactModel=q=>catalogue.find(r=>norm(r.name)===norm(q));
@@ -205,7 +261,8 @@ function matches(r,q){
  const terms=[r.series,r.name,'管状电机 tubular motors',r.power,r.power==='AC'?'交流电机':'直流电机',
   r.diameter+'mm','Φ'+r.diameter,r.torque+'Nm',r.torque+'N·m',r.speed+'rpm',features(r,true),features(r,false),
   r.series==='YX35S'?applicationTerms.motor:'',
-  spec?'230V 50Hz IP44 '+spec[3]+'W '+spec[4]+'A 4min 39 522mm 450mm':''];
+  uses[r.series]||'',...(seriesInfo[r.series]?.description||[]),
+  spec?['230V 50Hz IP44 4min',spec[0]+'W',spec[1]+'A',spec[2],...spec[3].split('/').map(x=>x.trim()+'mm')].join(' '):''];
  return q.trim().split(/\s+/).every(word=>terms.some(term=>norm(term).includes(norm(word))));
 }
 function Options({label,values,value,change,format=x=>x,en}){
@@ -266,7 +323,7 @@ function Results({groups,others,rows,params,setParams,en,exact,url,localize,rese
  const count=width>=1024?3:width>=768?2:1;
  const modes=[['grid',count,t(count+'-column grid',count+' 列网格')],...(width>=1440?[['four',4,t('4-column grid','4 列网格')]]:[]),['list',0,t('Compact list','紧凑列表')]];
  const name=c=>c.items?c.id:localize(c.name,en?'en':'zh');
- const image=c=>c.items?motorImages[c.items[0].page]:A+c.img;
+ const image=c=>c.items?(seriesInfo[c.id]?A+seriesInfo[c.id].image:motorImages[c.items[0].page]):A+c.img;
  return <>
  <div className="totals"><span role="status">
  {(groups.length>0||!others.length)&&t(groups.length+' series / '+rows.length+' models','共 '+groups.length+' 个系列 / '+rows.length+' 个型号')}
@@ -316,7 +373,7 @@ function Drawer({card,title,image,desc,en,exact,url,close,trigger}){
  <div className={'yxImage'+(r?'':' other')}><img src={image} alt={title}/></div>
  {r?<><h3>Φ{r.diameter} {t('Tubular motor','管状电机')}</h3>
  <p>{features(r,en)}</p>
- <p>{r.series==='YX35S'?t('Compact drive for roller blinds, zebra blinds, skylight shades and projection screens.','紧凑型驱动，适用于卷帘、斑马帘、天窗帘与投影幕。'):t('Rated torque: ','额定扭矩 ')+range(rows,'torque')+' N·m · '+t('Rated speed: ','额定转速 ')+range(rows,'speed')+' rpm'}</p>
+ <p>{seriesInfo[r.series]?seriesInfo[r.series].description[en?0:1]:r.series==='YX35S'?t('Compact drive for roller blinds, zebra blinds, skylight shades and projection screens.','紧凑型驱动，适用于卷帘、斑马帘、天窗帘与投影幕。'):t('Rated torque: ','额定扭矩 ')+range(rows,'torque')+' N·m · '+t('Rated speed: ','额定转速 ')+range(rows,'speed')+' rpm'}</p>
  <p>{t('Supply','供电')} · {r.power}　{t('Diameter','管径')} · {r.diameter} mm</p>
 <div className="comparison"><table aria-label={r.series}>
  <thead><tr>{(en?['Model','Rated torque','Rated speed','Actions']:['产品型号','额定扭矩','额定转速','操作']).map(x=><th key={x}>{x}</th>)}</tr></thead>
@@ -328,8 +385,8 @@ function Drawer({card,title,image,desc,en,exact,url,close,trigger}){
  <a href={quote(m.name)}>{t('Enquire','询价')} ↗</a></td></tr>
  {detail===m.name&&<tr><td colSpan="4"><div className="extra">
  {[ [t('Diameter','管径'),m.diameter+' mm'],[t('Supply','供电'),m.power], [t('Features','特点'),features(m,en)],
- ...(spec?[[t('Voltage / frequency','电压 / 频率'),'230V / 50Hz'],[t('Power','功率'),spec[3]+' W'],[t('Current','电流'),spec[4]+' A'],
- [t('Protection','防护等级'),'IP44'],[t('Running time','运行时间'),'4 min'],[t('Maximum turns','最大圈数'),'39'],['L1 / L2','522 / 450 mm']]:[])].map(([k,v])=><span key={k}>{k} · {v}</span>)}
+ ...(spec?[[t('Voltage / frequency','电压 / 频率'),'230V / 50Hz'],[t('Power','功率'),spec[0]+' W'],[t('Current','电流'),spec[1]+' A'],
+ [t('Protection','防护等级'),'IP44'],[t('Running time','运行时间'),'4 min'],...(spec[2]?[[t('Maximum turns','最大圈数'),spec[2]]]:[]),['L1 / L2',spec[3]+' mm']]:[])].map(([k,v])=><span key={k}>{k} · {v}</span>)}
  </div></td></tr>}</React.Fragment>})}</tbody></table></div>
  </>:<p>{desc}</p>}
  <a className="button" href={quote()}>{r?t('Enquire about series →','咨询该系列 →'):t('Enquire about this product →','咨询此产品 →')}</a>
