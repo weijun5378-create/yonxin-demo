@@ -268,6 +268,7 @@ export default function Products({lang,localize,families,url}){
   addEventListener('popstate',back);return ()=>removeEventListener('popstate',back);
  },[]);
  function update(changes,reset=false){
+  if(!reset&&changes.q===undefined&&exactModel(params.get('q')||''))changes.q='';
   const next=new URLSearchParams(reset?'':params);
   next.delete('featured');
   for(const [key,value] of Object.entries(changes))value?next.set(key,value):next.delete(key);
@@ -278,16 +279,18 @@ export default function Products({lang,localize,families,url}){
  const q=params.get('q')||'',exact=exactModel(q)?.name;
  const namedSeries=exactSeries(q);
  const featured=params.get('featured')==='YX35S';
- const category=params.get('category')||'all';
+ const category=families.some(f=>f.id===params.get('category'))?params.get('category'):'all';
  const tubular=category==='motor';
- const power=tubular?params.get('power')||'':'';
+ const supplies=unique(catalogue,'power');
+ const power=tubular&&supplies.includes(params.get('power'))?params.get('power'):'';
  const powered=catalogue.filter(m=>!power||m.power===power);
  const diameters=unique(powered,'diameter');
  const diameter=tubular&&diameters.includes(params.get('diameter'))?params.get('diameter'):'';
  const sized=powered.filter(m=>!diameter||m.diameter===diameter);
  const seriesList=unique(sized,'series');
  const series=featured?'YX35S':tubular&&seriesList.includes(params.get('series'))?params.get('series'):'';
- const rows=(tubular||category==='all')?sized.filter(m=>(!series||series===m.series)&&(exact?m.name===exact:namedSeries?m.series===namedSeries:matches(m,q))):[];
+ const rows=exact?catalogue.filter(m=>m.name===exact)
+  :(tubular||category==='all')?sized.filter(m=>(!series||series===m.series)&&(namedSeries?m.series===namedSeries:matches(m,q))):[];
  const groups=unique(rows,'series');
  const others=families.filter(f=>!/^(ac|dc)$/i.test(q.trim())&&f.id!=='motor'&&(category==='all'||category===f.id)&&q.trim().split(/\s+/).every(w=>norm([f.name,f.en,f.desc,applicationTerms[f.id]].join(' ')).includes(norm(w))));
  const pickCategory=id=>update({category:id==='all'?'':id},true);
@@ -302,7 +305,7 @@ export default function Products({lang,localize,families,url}){
  <input type="search" aria-label="搜索产品" placeholder={t('Model, application or specification','搜索型号、应用或参数')} value={q} onChange={e=>search(e.target.value)}/>
  {q&&<button className="searchClear" onClick={()=>search('')}>{t('Clear search','清除搜索')}</button>}</div>
  {tubular&&<>
- <Options en={en} label={t('Supply','电源类型')} values={unique(catalogue,'power')} value={power} format={p=>p+t(' motors',p==='AC'?' 交流电机':' 直流电机')} change={power=>update({power,diameter:'',series:''})}/>
+ <Options en={en} label={t('Supply','电源类型')} values={supplies} value={power} format={p=>p+t(' motors',p==='AC'?' 交流电机':' 直流电机')} change={power=>update({power,diameter:'',series:''})}/>
  <Options en={en} label={t('Diameter','电机管径')} values={diameters} value={diameter} format={d=>'Φ'+d+' mm'} change={diameter=>update({diameter,series:''})}/>
  <Options en={en} label={t('Series','产品系列')} values={seriesList} value={series} change={series=>update({series})}/>
  </>}
