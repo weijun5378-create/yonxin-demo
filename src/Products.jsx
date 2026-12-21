@@ -20,7 +20,7 @@ function features(r,en){
  const limit=code==='E'?['Electronic limits','电子限位']:['Mechanical limits','机械限位'];
  return [limit,characteristics[code]].map(pair=>pair[en?0:1]).join(' · ');
 }
-const models=[['YX35S-3/28',3,28,120,'0.52'],['YX35S-6/17',6,17,120,'0.52'],['YX35S-6/28',6,28,140,'0.60'],['YX35S-10/17',10,17,140,'0.60'],['YX35S-13/12',13,12,150,'0.65']];
+import specs from './specifications.json';
 const catalogue = Object.entries({
   "18": [
     "YX35S-3/28",
@@ -225,29 +225,6 @@ const catalogue = Object.entries({
 }));
 
 const unique=(rows,key)=>[...new Set(rows.map(row=>row[key]))];
-// AC 230 V / 50 Hz, IP44, 4 min. Values: watts, amps, maximum turns, L1/L2 (mm).
-const extra=new Map(models.map(([name,,,watts,amps])=>[name,[watts,amps,'39','522 / 450']]));
-for(const [name,spec] of Object.entries({
- "YX45S-60/8": [235, "1.02", "22/36/45", "586/509"],
- "YX45R-60/8": [235, "1.02", "22/36/45", "655/580"],
- "YX45E-60/8": [235, "1.02", null, "586/509"],
- "YX45E-B-10/15": [125, "0.54", null, "555/480"],
- "YX45E-B-10/26": [150, "0.65", null, "555/480"],
- "YX45E-B-20/15": [150, "0.65", null, "555/480"],
- "YX45E-B-20/26": [215, "0.93", null, "655/580"],
- "YX45E-B-30/15": [200, "0.90", null, "655/580"],
- "YX45E-B-40/15": [215, "0.93", null, "655/580"],
- "YX45E-B-50/12": [230, "1.00", null, "655/580"],
- "YX45E-B-60/9": [244, "1.06", null, "675/600"],
- "YX45E-B-70/9": [244, "1.06", null, "675/600"],
- "YX45M-60/8": [235, "1.02", "32", "605/520"],
- "YX45RM-60/8": [235, "1.02", "32", "775/690"],
- "YX45RM-C-60/8": [235, "1.02", "32", "775/690"],
- "YX45ML-40/15": [215, "0.93", "32", "612/520"],
- "YX45ML-50/12": [230, "1.00", "32", "612/520"],
- "YX45ML-60/8": [235, "1.02", "32", "612/520"],
- "YX45ML-70/9": [244, "1.06", "32", "612/520"]
-}))extra.set(name,spec);
 const uses={
  YX45S:'roller blinds roller shutters roller doors garage doors 卷帘 卷窗 卷门 车库门',
  YX45R:'roller blinds roller shutters roller doors garage doors 卷帘 卷窗 卷门 车库门'
@@ -256,13 +233,13 @@ const seriesNames=unique(catalogue,'series');
 const exactSeries=q=>seriesNames.find(x=>norm(x)===norm(q));
 const exactModel=q=>catalogue.find(r=>norm(r.name)===norm(q));
 function matches(r,q){
- const spec=extra.get(r.name);
+
  if(/^(ac|dc)$/i.test(q.trim()))return r.power===q.trim().toUpperCase();
  const terms=[r.series,r.name,'管状电机 tubular motors',r.power,r.power==='AC'?'交流电机':'直流电机',
   r.diameter+'mm','Φ'+r.diameter,r.torque+'Nm',r.torque+'N·m',r.speed+'rpm',features(r,true),features(r,false),
   r.series==='YX35S'?applicationTerms.motor:'',
   uses[r.series]||'',...(seriesInfo[r.series]?.description||[]),
-  spec?['230V 50Hz IP44 4min',spec[0]+'W',spec[1]+'A',spec[2],...spec[3].split('/').map(x=>x.trim()+'mm')].join(' '):''];
+  ...specs[r.name].flatMap(m=>[m.supply,m.ip,m.turns,m.watts&&m.watts+'W',m.current&&m.current+'A',m.minutes&&m.minutes+'min',m.duty,...(m.length||'').split('/').filter(Boolean).map(x=>x+'mm')].filter(Boolean))];
  return q.trim().split(/\s+/).every(word=>terms.some(term=>norm(term).includes(norm(word))));
 }
 function Options({label,values,value,change,format=x=>x,en}){
@@ -350,17 +327,71 @@ function Results({groups,others,rows,params,setParams,en,exact,url,localize,rese
  {active&&<Drawer key={active.id} card={active} title={name(active)} image={image(active)} desc={active.desc&&localize(active.desc,en?'en':'zh')} {...{en,exact,url,close,trigger}}/>}
  </>
 }
+const fields=[
+ ['torque','Rated Torque','额定扭矩','N·m'],
+ ['speed','Rated Speed','额定转速','rpm'],
+ ['watts','Rated Power','额定功率','W'],
+ ['current','Rated Current','额定电流','A'],
+ ['voltage','Rated Voltage','额定电压','V'],
+ ['minutes','Running Time','运行时间','min'],
+ ['duty','Continuous Working Time','连续工作时间','min'],
+ ['ip','Protection Class','防护等级','IP'],
+ ['turns','Max. Turns','最大转数','turn'],
+ ['length','L1/L2','产品长度 L1/L2','mm']
+];
+function TechnicalTable({rows,en,exact,quote}){
+ const t=(a,b)=>en?a:b;
+ const records=rows.flatMap(row=>specs[row.name].map(values=>({...row,...values})));
+ const supplies=['AC 230V / 50Hz','AC 120V / 60Hz','DC 12V','pending'].filter(s=>records.some(r=>r.supply===s));
+ const [supply,choose]=useState(()=>records.find(r=>r.name===exact)?.supply||supplies[0]);
+ const [hover,setHover]=useState(null);
+ const [overflow,setOverflow]=useState(false);
+ const wrap=useRef(null);
+ const cols=records.filter(r=>r.supply===supply);
+ const label=s=>s==='pending'?t('Supply pending verification','供电待核实'):s;
+ useEffect(()=>{
+  const el=wrap.current;
+  const measure=()=>setOverflow(el.scrollWidth>el.clientWidth+1);
+  const observer=new ResizeObserver(measure);
+  observer.observe(el);measure();
+  const target=el.querySelector('thead .target');
+  el.scrollLeft=target?Math.max(0,target.offsetLeft-el.querySelector('th').offsetWidth-8):0;
+  return ()=>observer.disconnect();
+ },[supply,exact]);
+ const attrs=m=>({
+  className:m.name===exact?'target':hover===m.name?'lit':'',
+  onMouseEnter:()=>setHover(m.name)
+ });
+ return <section className="yxSpecs">
+ <h3>{t('Technical Specifications','技术参数')}</h3>
+ {supplies.length===1?<strong>{label(supply)}</strong>:
+ <div role="group" aria-label={t('Power supply','电源规格')}>{supplies.map(s=>
+  <button key={s} aria-pressed={s===supply} onClick={()=>{choose(s);setHover(null)}}>{label(s)}</button>)}</div>}
+ {supply==='pending'&&<p>{t('Additional electrical and dimensional specifications are pending verification.','电气参数及尺寸待核实。')}</p>}
+ {overflow&&<small>{t('Scroll horizontally to compare models','左右滑动比较型号')} ↔</small>}
+ <div className="yxScroll" ref={wrap} tabIndex={overflow?0:undefined} role="region" aria-label={label(supply)}>
+ <table aria-label={rows[0].series+' · '+label(supply)} onMouseLeave={()=>setHover(null)}>
+ <thead><tr><th scope="row">{t('Model','产品型号')}</th>
+ {cols.map(m=><th key={m.name} scope="col" {...attrs(m)}>{m.name}</th>)}</tr></thead>
+ <tbody>{fields.filter(([key])=>cols.some(m=>m[key]!=null)).map(([key,a,b,unit])=>
+ <tr key={key}><th scope="row">{t(a,b)} ({unit})</th>
+ {cols.map(m=><td key={m.name} {...attrs(m)}>{m[key]??'—'}</td>)}</tr>)}</tbody>
+ <tfoot><tr><th scope="row">{t('Actions','操作')}</th>
+ {cols.map(m=><td key={m.name} {...attrs(m)}><a href={quote(m.name,supply)} aria-label={t('Enquire about ','询价 ')+m.name+' '+label(supply)}>{t('Enquire','询价')} ↗</a></td>)}</tr></tfoot>
+ </table></div></section>
+}
+
 function Drawer({card,title,image,desc,en,exact,url,close,trigger}){
  const rows=card.items,r=rows?.[0],panel=useRef(null);
- const [detail,setDetail]=useState('');
+
  const t=(a,b)=>en?a:b;
- const quote=name=>url('contact/?'+new URLSearchParams(r?{series:r.series,...(name?{product:name}:{})}:{product:title}));
+ const quote=(name,supply)=>url('contact/?'+new URLSearchParams(r?{series:r.series,...(name?{product:name,voltage:supply.split(" / ")[0],frequency:supply.split(" / ")[1]||""}:{})}:{product:title}));
  React.useLayoutEffect(()=>{
   const node=panel.current,button=trigger.current;
   const y=window.scrollY;
   node.showModal();
   const target=node.querySelector('.target');
-  if(target)node.scrollTop=target.getBoundingClientRect().top-node.clientHeight/2;
+  if(target)node.scrollTop=Math.max(0,node.querySelector('.yxSpecs').offsetTop-node.querySelector('.yxHead').offsetHeight-10);
   return ()=>{
    node.close();
    button?.focus({preventScroll:true});
@@ -375,19 +406,7 @@ function Drawer({card,title,image,desc,en,exact,url,close,trigger}){
  <p>{features(r,en)}</p>
  <p>{seriesInfo[r.series]?seriesInfo[r.series].description[en?0:1]:r.series==='YX35S'?t('Compact drive for roller blinds, zebra blinds, skylight shades and projection screens.','紧凑型驱动，适用于卷帘、斑马帘、天窗帘与投影幕。'):t('Rated torque: ','额定扭矩 ')+range(rows,'torque')+' N·m · '+t('Rated speed: ','额定转速 ')+range(rows,'speed')+' rpm'}</p>
  <p>{t('Supply','供电')} · {r.power}　{t('Diameter','管径')} · {r.diameter} mm</p>
-<div className="comparison"><table aria-label={r.series}>
- <thead><tr>{(en?['Model','Rated torque','Rated speed','Actions']:['产品型号','额定扭矩','额定转速','操作']).map(x=><th key={x}>{x}</th>)}</tr></thead>
- <tbody>{rows.map(m=>{
- const spec=extra.get(m.name);
- return <React.Fragment key={m.name}><tr className={exact===m.name?'target':''}>
- <th scope="row">{m.name}</th><td>{m.torque} N·m</td><td>{m.speed} rpm</td>
- <td><button aria-expanded={detail===m.name} onClick={()=>setDetail(detail===m.name?'':m.name)}>{t('Specs','参数')} {detail===m.name?'−':'+'}</button>
- <a href={quote(m.name)}>{t('Enquire','询价')} ↗</a></td></tr>
- {detail===m.name&&<tr><td colSpan="4"><div className="extra">
- {[ [t('Diameter','管径'),m.diameter+' mm'],[t('Supply','供电'),m.power], [t('Features','特点'),features(m,en)],
- ...(spec?[[t('Voltage / frequency','电压 / 频率'),'230V / 50Hz'],[t('Power','功率'),spec[0]+' W'],[t('Current','电流'),spec[1]+' A'],
- [t('Protection','防护等级'),'IP44'],[t('Running time','运行时间'),'4 min'],...(spec[2]?[[t('Maximum turns','最大圈数'),spec[2]]]:[]),['L1 / L2',spec[3]+' mm']]:[])].map(([k,v])=><span key={k}>{k} · {v}</span>)}
- </div></td></tr>}</React.Fragment>})}</tbody></table></div>
+<TechnicalTable {...{rows,en,exact,quote}}/>
  </>:<p>{desc}</p>}
  <a className="button" href={quote()}>{r?t('Enquire about series →','咨询该系列 →'):t('Enquire about this product →','咨询此产品 →')}</a>
  </div></dialog>

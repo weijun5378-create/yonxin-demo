@@ -108,3 +108,30 @@ dialog.yxDrawer{inset:0 0 0 auto;margin:0;width:min(58vw,960px);max-width:100%;h
 .yxResults,.yxResults.four{row-gap:0}
 .yxResults:not(.list) .yxCard{margin-bottom:52px}
 .yxResults.four .yxCard{margin-bottom:44px}
+
+@media(min-width:1024px){dialog.yxDrawer{width:min(73vw,1200px)}}
+.yxDrawer .yxBody:has(.yxSpecs){padding-inline:4%}
+.yxDrawer .yxBody:has(.yxSpecs) .yxImage{aspect-ratio:auto;height:clamp(140px,20vh,205px);margin-bottom:16px}
+.yxDrawer .yxBody:has(.yxSpecs) .yxImage img{width:80%;height:82%;transform:rotate(-5deg)}
+.yxDrawer .yxBody:has(.yxSpecs) p{margin:5px 0}
+.yxSpecs{margin:24px 0}
+.yxSpecs h3{font-size:21px;margin:0 0 14px}
+.yxSpecs [role=group]{display:flex;gap:8px;flex-wrap:wrap}
+.yxSpecs button{padding:10px 15px;background:var(--surface);border-radius:24px;font:inherit;font-size:14px}
+.yxSpecs button[aria-pressed=true]{color:white;background:var(--green)}
+.yxSpecs small{display:block;margin-top:10px;color:#626961;font-size:13px}
+.yxScroll{position:relative;overflow-x:auto;overscroll-behavior-x:contain;margin-top:10px}
+.yxScroll table{width:100%;border-spacing:0;table-layout:auto;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
+.yxScroll :is(th,td){height:46px;text-align:center;padding:9px 12px;white-space:nowrap;border-bottom:1px solid #e6e9e6;font-weight:400}
+.yxScroll th[scope=row]{position:sticky;left:0;z-index:1;width:205px;white-space:normal;text-align:left;padding-left:4px;min-width:168px;background:#fff;color:#49554d}
+.yxScroll thead th{font-weight:600}
+.yxScroll .lit,.yxScroll td:focus-within{background:#f0f8f3}
+.yxScroll .target{background:#e5f5ec}
+.yxScroll thead .target,.yxScroll a{color:var(--green)}
+.yxScroll a{display:inline-block;padding:5px}
+@media(max-width:767px){
+ .yxScroll table{font-size:14px}
+ .yxScroll th[scope=row]{min-width:122px;width:122px;padding-right:6px;overflow-wrap:anywhere}
+ .yxScroll :is(th,td){padding-inline:9px}
+ .yxSpecs button{padding:10px;font-size:14px}
+}
