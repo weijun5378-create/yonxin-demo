@@ -38,3 +38,9 @@
 .comparison td:not([colspan]){white-space:nowrap}
 .comparison thead th{font-size:12px}
 }
+@media(max-width:600px){
+ .totals{flex-direction:column;gap:10px}
+ .totals button{order:-1;padding:6px 0}
+ #products .filters input{width:100%}
+ .motorRow .seriesActions{align-items:flex-start;flex-direction:column}
+}
