@@ -1,11 +1,189 @@
 import {EnquiryForm} from './EnquiryForm.jsx';
 import {LegalLinks,LegalPage,CookieSettings,legalTitles} from './Legal.jsx';
 import {FactoryDetails,DownloadCenter,CompanyNews} from './CompanySections.jsx';
-import {searchProducts} from './search.mjs';
+import {normalizeSearch,searchProducts} from './search.mjs';
 import React,{useState,useRef,useEffect} from 'react';
 const A=import.meta.env.BASE_URL+'assets/';
 const families=[{id:'motor',name:'管状电机',en:'TUBULAR MOTORS',img:'motor.png',desc:'交流与直流驱动，适配卷帘、遮阳篷与门窗应用。'},{id:'curtain',name:'窗帘电机',en:'CURTAIN MOTORS',img:'curtain.png',desc:'平稳开合，让日常的光影调节更加从容。'},{id:'controls',name:'控制系统',en:'CONTROL SYSTEMS',img:'controls.png',desc:'遥控器、墙面控制与接收器，连接每一次操作。'},{id:'accessories',name:'配件',en:'ACCESSORIES',img:'accessories.png',desc:'驱动轮、适配环与安装配件，完善驱动系统。'}];
 const models=[['YX35S-3/28',3,28,120,'0.52'],['YX35S-6/17',6,17,120,'0.52'],['YX35S-6/28',6,28,140,'0.60'],['YX35S-10/17',10,17,140,'0.60'],['YX35S-13/12',13,12,150,'0.65']];
+const catalogue = Object.entries({
+  "18": [
+    "YX35S-3/28",
+    "YX35S-6/17",
+    "YX35S-6/28",
+    "YX35S-10/17",
+    "YX35S-13/14",
+    "YX35S-13/12"
+  ],
+  "19": [
+    "YX35R-3/28",
+    "YX35R-6/17",
+    "YX35R-6/28",
+    "YX35R-10/17",
+    "YX35R-13/14"
+  ],
+  "20": [
+    "YX35E-3/28",
+    "YX35E-6/17",
+    "YX35E-6/28",
+    "YX35E-10/17",
+    "YX35E-13/14"
+  ],
+  "21": [
+    "YX45S-10/15",
+    "YX45S-10/26",
+    "YX45S-15/15",
+    "YX45S-20/15",
+    "YX45S-20/26",
+    "YX45S-30/15",
+    "YX45S-40/15",
+    "YX45S-50/12",
+    "YX45S-70/9"
+  ],
+  "22": [
+    "YX45SQ-2/40",
+    "YX45SQ-2/70"
+  ],
+  "23": [
+    "YX45SS-10/15",
+    "YX45SS-20/15"
+  ],
+  "24": [
+    "YX45SL-3/28",
+    "YX45SL-6/17",
+    "YX45SL-6/28",
+    "YX45SL-10/17",
+    "YX45SL-13/14"
+  ],
+  "25": [
+    "YX45R-10/15",
+    "YX45R-10/26",
+    "YX45R-15/15",
+    "YX45R-20/15",
+    "YX45R-20/26",
+    "YX45R-30/15",
+    "YX45R-40/15",
+    "YX45R-50/12",
+    "YX45R-70/9"
+  ],
+  "26": [
+    "YX45E-10/15",
+    "YX45E-10/26",
+    "YX45E-15/15",
+    "YX45E-20/15",
+    "YX45E-20/26",
+    "YX45E-30/15",
+    "YX45E-40/15",
+    "YX45E-50/12",
+    "YX45E-70/9"
+  ],
+  "32": [
+    "YX45M-10/15",
+    "YX45M-10/26",
+    "YX45M-15/15",
+    "YX45M-20/15",
+    "YX45M-20/26",
+    "YX45M-30/15",
+    "YX45M-40/15",
+    "YX45M-50/12",
+    "YX45M-70/9"
+  ],
+  "33": [
+    "YX45RM-10/15",
+    "YX45RM-10/26",
+    "YX45RM-15/15",
+    "YX45RM-20/15",
+    "YX45RM-20/26",
+    "YX45RM-30/15",
+    "YX45RM-40/15",
+    "YX45RM-50/12",
+    "YX45RM-70/9"
+  ],
+  "34": [
+    "YX45RM-C-10/15",
+    "YX45RM-C-10/26",
+    "YX45RM-C-15/15",
+    "YX45RM-C-20/15",
+    "YX45RM-C-20/26",
+    "YX45RM-C-30/15",
+    "YX45RM-C-40/15",
+    "YX45RM-C-50/12",
+    "YX45RM-C-70/9"
+  ],
+  "36": [
+    "YX59S-60/15",
+    "YX59S-80/15",
+    "YX59S-100/12",
+    "YX59S-120/9",
+    "YX59S-140/9",
+    "YX59S-190/9"
+  ],
+  "37": [
+    "YX59M-60/15",
+    "YX59M-80/15",
+    "YX59M-100/12",
+    "YX59M-120/9",
+    "YX59M-140/9",
+    "YX59M-180/5"
+  ],
+  "38": [
+    "YX59M-190/9"
+  ],
+  "39": [
+    "YX59RM-60/15",
+    "YX59RM-80/15",
+    "YX59RM-100/12",
+    "YX59RM-120/9",
+    "YX59RM-140/9",
+    "YX59RM-190/9"
+  ],
+  "40": [
+    "YX59E-60/15",
+    "YX59E-80/15",
+    "YX59E-100/12",
+    "YX59E-120/9",
+    "YX59E-140/9",
+    "YX59E-190/9"
+  ],
+  "42": [
+    "YX35SDC-3/28",
+    "YX35SDC-6/17",
+    "YX35SDC-10/12"
+  ],
+  "43": [
+    "YX35RDC-3/28",
+    "YX35RDC-6/17",
+    "YX35RDC-10/12"
+  ],
+  "46": [
+    "YX45MDC-15/15",
+    "YX45MDC-20/15",
+    "YX45MDC-25/9",
+    "YX45MDC-35/12",
+    "YX45MDC-50/9"
+  ],
+  "47": [
+    "YX45RMDC-15/15",
+    "YX45RMDC-20/15",
+    "YX45RMDC-25/9",
+    "YX45RMDC-35/12",
+    "YX45RMDC-50/9"
+  ],
+  "50": [
+    "YX45RDC-15/15",
+    "YX45RDC-20/15",
+    "YX45RDC-25/9",
+    "YX45RDC-35/12"
+  ],
+  "48": [
+    "YX45EDC-15/15"
+  ]
+}).flatMap(([page,names])=>names.map(name=>{
+ const series=name.slice(0,name.lastIndexOf('-'));
+ const [torque,speed]=name.slice(series.length+1).split('/');
+ const power=series.includes('DC')?'DC':'AC';
+ return {name,page,series,power,torque,speed};
+}));
 export function App(){const [filter,setFilter]=useState('all'),[query,setQuery]=useState(''),[menu,setMenu]=useState(false),[selected,setSelected]=useState(null),[model,setModel]=useState(0),[enquiryProduct,setEnquiryProduct]=useState('');const dialog=useRef();const [copyStatus,setCopyStatus]=useState('');
 const copyWechat=async()=>{try{await navigator.clipboard.writeText('+8613906681398');setCopyStatus('copied')}catch{setCopyStatus('manual')}};
 const [lang,setLang]=useState(()=>{try{return localStorage.getItem('yongxin-language')==='zh'?'zh':'en'}catch{return 'en'}});
@@ -17,9 +195,15 @@ const settings=()=>cookieDialog.current.showModal();
 const cookieControls=<CookieSettings dialogRef={cookieDialog} lang={lang} mapsAllowed={mapsAllowed} setMapsAllowed={setMapsAllowed} clearLanguage={()=>{try{localStorage.removeItem('yongxin-language')}catch{}setLang('en')}}/>;
 useEffect(()=>{document.documentElement.lang=lang==='en'?'en':'zh-CN';document.title=lang==='en'?'YONGXIN | Tubular Motors & Shading Drives':'甬欣机电 | 门窗与遮阳驱动'},[lang]);
 const show=(item)=>{setSelected(item);setModel(item.modelIndex??0);dialog.current.showModal()};
-const choose=(id)=>{setFilter(id);setQuery('');document.getElementById('products').scrollIntoView({behavior:'smooth'})};
+const choose=(id)=>{setFilter(id);setSeries('');setQuery('');document.getElementById('products').scrollIntoView({behavior:'smooth'})};
 const searching=query.trim().length>0;
 const visible=searching?searchProducts(families,models,query,filter):families.filter(x=>filter==='all'||x.id===filter);
+const [series,setSeries]=useState('');
+const matches=['all','motor'].includes(filter)?catalogue.filter(r=>query.trim().split(/\s+/).every(t=>
+ normalizeSearch([r.name,r.power,r.power==='DC'?'直流':'交流',r.torque+'Nm',r.speed+'rpm',r.name.slice(2,4)+'mm','管状电机 tubular motor'].join(' ')).includes(normalizeSearch(t)))):[];
+const listed=matches.filter(r=>!series||series===r.series);
+const count=new Set([...visible.map(v=>v.modelName||v.id),...matches.map(r=>r.name)]).size;
+const en=lang==='en';
 if(Object.hasOwn(legalTitles,legalRoute))return <><LegalPage kind={legalRoute} lang={lang} onLanguage={switchLanguage} onSettings={settings}/>{cookieControls}</>;
 return localize(<><header><a href="#home" className="brand" aria-label="甬欣首页"><img src={A+'logo.png'} alt="YONGXIN 甬欣机电"/></a><nav className={menu?'open':''}>{[['products','产品中心'],['applications','应用场景'],['about','关于甬欣'],['downloads','下载中心'],['news','公司动态'],['contact','联系我们']].map(([id,name])=><a key={id} href={'#'+id} onClick={()=>setMenu(false)}>{name}</a>)}</nav><button className="languageSwitch" aria-label="Switch language" onClick={switchLanguage}>{lang==='en'?'中文':'English'}</button><button className="menu" onClick={()=>setMenu(!menu)} aria-expanded={menu}>菜单</button><a className="navContact" href="#contact">产品咨询</a></header>
 <main><section id="home" className="hero"><img className="heroImage" src={A+'motor-hero.png'} alt="甬欣橙色管状电机场景渲染"/><div className="heroCopy"><p className="eyebrow">精密驱动 · 智能生活</p><h1>精准驱动，<br/>每一次开合。</h1><p className="subtitle">交流与直流管状电机 · 窗帘电机 · 控制系统</p><a className="button" href="#products">查找适合的电机 <span aria-hidden="true">→</span></a></div><span className="heroNote">YONGXIN / TUBULAR MOTOR</span></section>
@@ -27,7 +211,15 @@ return localize(<><header><a href="#home" className="brand" aria-label="甬欣�
 <section className="featured wrap"><div className="productStage"><img src={A+'motor.png'} alt="样册中的 YX35S 管状电机"/><small>YONGXIN · YX35S</small></div><div className="featureCopy"><p className="eyebrow">精选产品 / FEATURED</p><h2 className="modelName">YX35S</h2><div className="greenRule"/><h3>Φ35 管状电机</h3><p className="featureLead">机械限位 · 紧凑设计</p><p className="muted">以紧凑结构融入卷帘、斑马帘、天窗帘与投影幕。机械限位开关搭配外置开关或接收器，满足不同控制需求。</p><div className="specs"><div><small>电源规格</small><strong>230V / 50Hz</strong></div><div><small>防护等级</small><strong>IP44</strong></div></div><button className="button" onClick={()=>show(families[0])}>查看产品参数 <span aria-hidden="true">→</span></button></div></section>
 <section id="applications" className="application wrap"><img src={A+'interior.png'} alt="配备卷帘的现代居住空间，应用示意"/><div><p className="eyebrow">应用场景 / APPLICATIONS</p><h2>让光影，<br/>更自在。</h2><p>从室内窗帘到户外遮阳，<br/>为不同空间提供合适的驱动方案。</p><a className="button outline" href="#products">探索产品应用 <span aria-hidden="true">→</span></a></div></section>
 <div className="applicationsList wrap">{['卷帘与斑马帘','窗帘与室内遮阳','遮阳篷与卷门'].map((s,i)=><button key={s} onClick={()=>choose(i===1?'curtain':'motor')}><small>0{i+1}</small><h3>{s}</h3><span>发现驱动方案 →</span></button>)}</div>
-<section id="products" className="products wrap"><div className="sectionHeading"><div><p className="eyebrow">PRODUCT COLLECTION</p><h2>找到你的驱动方案。</h2></div><a className="textLink" href={A+'yongxin-catalog-2026.pdf'} download>下载完整样册 ↓</a></div><div className="filters"><div role="group" aria-label="产品分类筛选">{[{id:'all',name:'全部产品'},...families].map(f=><button key={f.id} aria-pressed={filter===f.id} className={filter===f.id?'active':''} onClick={()=>setFilter(f.id)}>{f.name}</button>)}</div><input type="search" aria-label="搜索产品" placeholder={lang==='en'?'Model, application or specification':'搜索型号、应用或参数'} value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button className="searchClear" onClick={()=>setQuery('')}>{lang==='en'?'Clear':'清除'}</button>}</div><p className="searchSummary" role="status" aria-live="polite">{searching?(lang==='en'?`${visible.length} matching results`:`找到 ${visible.length} 项结果`):(lang==='en'?'Search listed models, applications or specifications, e.g. YX35S-10/17, roller or 230V.':'支持搜索已录入型号、应用或参数，例如 YX35S-10/17、卷帘、230V。')}</p><div className="productGrid">{visible.map(f=><button className="productCard" key={f.resultId||f.id} onClick={()=>show(f)}><div><img src={A+f.img} alt={f.name}/></div><small>{f.en}</small><h3>{f.modelName||f.name}<span aria-hidden="true">↗</span></h3>{f.spec&&<p>{f.spec}</p>}<p>{f.desc}</p></button>)}</div>{!visible.length&&<div className="empty">未找到相关产品。<button onClick={()=>{setQuery('');setFilter('all')}}>查看全部产品</button></div>}</section>
+<section id="products" className="products wrap"><div className="sectionHeading"><div><p className="eyebrow">PRODUCT COLLECTION</p><h2>找到你的驱动方案。</h2></div><a className="textLink" href={A+'yongxin-catalog-2026.pdf'} download>下载完整样册 ↓</a></div><div className="filters"><div role="group" aria-label="产品分类筛选">{[{id:'all',name:'全部产品'},...families].map(f=><button key={f.id} aria-pressed={filter===f.id} className={filter===f.id?'active':''} onClick={()=>{setSeries('');setFilter(f.id)}}>{f.name}</button>)}</div><input type="search" aria-label="搜索产品" placeholder={lang==='en'?'Model, application or specification':'搜索型号、应用或参数'} value={query} onChange={e=>{setSeries('');setQuery(e.target.value)}}/>{query&&<button className="searchClear" onClick={()=>{setSeries('');setQuery('')}}>{lang==='en'?'Clear':'清除'}</button>}</div><p className="searchSummary" role="status" aria-live="polite">{searching?(lang==='en'?`${count} matching results`:`找到 ${count} 项结果`):(lang==='en'?'Search listed models, applications or specifications, e.g. YX35S-10/17, roller or 230V.':'支持搜索已录入型号、应用或参数，例如 YX35S-10/17、卷帘、230V。')}</p><div className="productGrid">{visible.map(f=><button className="productCard" key={f.resultId||f.id} onClick={()=>show(f)}><div><img src={A+f.img} alt={f.name}/></div><small>{f.en}</small><h3>{f.modelName||f.name}<span aria-hidden="true">↗</span></h3>{f.spec&&<p>{f.spec}</p>}<p>{f.desc}</p></button>)}</div>{!!matches.length&&<div style={{marginTop:32}}>
+<label>{en?'Motor series':'电机系列'}　<select style={{padding:10,borderRadius:8}} value={series} onChange={e=>setSeries(e.target.value)}>
+<option value="">{en?'All series':'全部系列'}</option>
+{[...new Set(matches.map(r=>r.series))].map(v=><option key={v}>{v}</option>)}</select>　{listed.length} {en?'models':'个型号'}</label>
+<div style={{overflow:'auto',maxHeight:480,marginTop:16}}>
+<table style={{width:'100%',textAlign:'left',whiteSpace:'nowrap',borderSpacing:0}}>
+<thead><tr>{(en?['Model','Supply','Torque','Speed','Catalogue (CN)','Enquiry']:['型号','供电','扭矩','转速','中文样册','询盘']).map(t=><th key={t} style={{position:'sticky',top:0,background:'#eef2ef',padding:12}}>{t}</th>)}</tr></thead>
+<tbody>{listed.map(r=><tr key={r.name}>{[r.name,r.power,r.torque+' N·m',r.speed+' rpm',<a style={{textDecoration:'underline'}} href={A+'yongxin-catalog-2026.pdf#page='+r.page} target="_blank" rel="noopener">PDF p. {r.page} ↗</a>,<button style={{textDecoration:'underline'}} onClick={()=>{setEnquiryProduct(r.name);document.getElementById('contact').scrollIntoView()}}>{en?'Enquire':'询盘'} →</button>].map((v,i)=><td key={i} style={{padding:12,borderBottom:'1px solid #ddd'}}>{v}</td>)}</tr>)}</tbody></table></div></div>}
+{!count&&<div className="empty">未找到相关产品。<button onClick={()=>{setSeries('');setQuery('');setFilter('all')}}>查看全部产品</button></div>}</section>
 <section id="about" className="about wrap"><p className="eyebrow">ABOUT YONGXIN</p><h2>专注门窗与遮阳驱动，<br/><span>让每一次开合更从容。</span></h2><div className="aboutBottom"><p>甬欣机电位于中国宁波，专注交流、直流管状电机与窗帘电机制造。产品应用于电动卷帘、遮阳篷、卷门及窗帘等场景，服务欧洲、美洲、中东、澳大利亚及亚洲市场。</p><p>以专业制造与系统化质量管理，持续完善电机装配、综合测试与静音测试环节，为客户提供适合实际应用的驱动产品。</p></div></section>
 <FactoryDetails lang={lang}/><DownloadCenter lang={lang}/><CompanyNews lang={lang}/><section id="support" className="support wrap"><div><p className="eyebrow">TECHNICAL SUPPORT</p><h2>从选型，到安装。</h2><p>查看产品规格、接线说明与配套附件，<br/>为你的项目找到合适的组合。</p></div><a href={A+'yongxin-catalog-2026.pdf'} target="_blank" rel="noreferrer"><span>01 / 产品资料</span><h3>2026 产品目录</h3><p>型号 · 技术参数 · 接线图 · 配件</p><b>打开样册 ↗</b></a><a href="#contact"><span>02 / 选型支持</span><h3>聊聊你的应用需求</h3><p>告诉我们应用场景、电源与负载需求。</p><b>联系甬欣 ↗</b></a></section>
 <section id="contact" className="contact wrap"><div><p className="eyebrow">LET’S TALK</p><h2>下一次开合，<br/>从这里开始。</h2><a href="mailto:info@yxtubularmotor.com">info@yxtubularmotor.com</a><div className="directContacts"><a href="https://wa.me/8613906681398" target="_blank" rel="noopener noreferrer"><strong>WhatsApp ↗</strong><span>+86 1390 668 1398</span></a><div><strong>{lang==='en'?'WeChat':'微信'}</strong><span>+86 1390 668 1398</span><button type="button" onClick={copyWechat}>{lang==='en'?'Copy number':'复制号码'}</button></div><small role="status">{copyStatus==='copied'?(lang==='en'?'WeChat number copied. Paste it into WeChat to find us.':'微信号码已复制，请在微信中粘贴搜索添加。'):copyStatus==='manual'?(lang==='en'?'Please copy the number above and search in WeChat.':'请手动复制上方号码，在微信中搜索添加。'):''}</small></div><p>中国宁波 · 骆驼工业区骆兴西路 1 号<br/>邮编 315202</p><div className="factoryMap">{mapsAllowed?<iframe title={lang==='en'?'Yongxin factory location on Google Maps':'甬欣工厂 Google 地图'} src={'https://maps.google.com/maps?q=' + encodeURIComponent('中国浙江省宁波市镇海区骆驼工业区骆兴西路1号') + '&output=embed&hl=' + (lang==='en'?'en':'zh-CN')} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen/>:<div className="mapConsent"><h3>{lang==='en'?'Google Maps':'Google 地图'}</h3><p>{lang==='en'?'Loading this map connects to Google, which may use cookies and receive your IP address and device information.':'加载地图将连接 Google，Google 可能使用 Cookie 并接收 IP 地址及设备信息。'}</p><a href="#cookies">{lang==='en'?'Read Cookie statement':'阅读 Cookie 声明'}</a><button onClick={settings}>{lang==='en'?'Map privacy settings':'地图隐私设置'}</button></div>}<a href="https://www.google.com/maps/search/?api=1&query=%E4%B8%AD%E5%9B%BD%E6%B5%99%E6%B1%9F%E7%9C%81%E5%AE%81%E6%B3%A2%E5%B8%82%E9%95%87%E6%B5%B7%E5%8C%BA%E9%AA%86%E9%A9%BC%E5%B7%A5%E4%B8%9A%E5%8C%BA%E9%AA%86%E5%85%B4%E8%A5%BF%E8%B7%AF1%E5%8F%B7" target="_blank" rel="noopener noreferrer">{lang==='en'?'Open in Google Maps ↗':'在 Google 地图中打开 ↗'}</a><small>{lang==='en'?'Map based on the factory address.':'地图按工厂地址定位。'}</small></div></div><EnquiryForm lang={lang} product={enquiryProduct}/></section></main>
