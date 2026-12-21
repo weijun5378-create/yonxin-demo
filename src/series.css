@@ -9,14 +9,6 @@
 .choice button[aria-pressed=true]{background:var(--green);color:white}
 .totals{justify-content:space-between;margin:30px 0;color:#59665e;font-size:14px}
 .totals button,.comparison button,.comparison a{color:var(--green);cursor:pointer}
-.motorRow{border-top:1px solid #dedfdc;padding:0 0 44px}
-.motorRow .modelName{font-size:clamp(28px,3.15vw,48px);letter-spacing:-.035em;overflow-wrap:anywhere}
-.motorRow .productStage{height:auto;aspect-ratio:1.25}
-.motorRow .productStage img{max-height:43%;object-fit:contain}
-.motorRow .featureCopy{min-width:0;padding-right:0}
-.motorRow .specs{gap:24px}
-.motorRow .specs>div+div{padding-left:24px}
-.seriesActions{align-items:center}
 .comparison{margin-top:32px;overflow:auto;scroll-margin-top:110px}
 .comparison table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
 .comparison :is(th,td){font-weight:400;text-align:left;padding:16px 12px;border-bottom:1px solid #dedfdc}
@@ -29,8 +21,6 @@
 @media(max-width:800px){
 .choice{display:block}.choice strong{display:block;margin-bottom:10px}
 .choice button{font-size:12px}
-.motorRow .productStage small{bottom:15px;left:18px}
-.motorRow .featured{grid-template-columns:minmax(0,1fr)}
 .comparison table{font-size:13px}
 .comparison :is(th,td){padding:12px 3px}
 .comparison button{display:block;margin:0 0 10px}
@@ -40,7 +30,81 @@
 }
 @media(max-width:600px){
  .totals{flex-direction:column;gap:10px}
- .totals button{order:-1;padding:6px 0}
+ .totals>.textLink{padding:6px 0}
  #products .filters input{width:100%}
- .motorRow .seriesActions{align-items:flex-start;flex-direction:column}
 }
+#products{max-width:1600px}
+#products .totals{align-items:center;justify-content:flex-start;flex-direction:row}
+.yxViews{margin-left:auto;display:flex;gap:4px}
+.yxViews button{display:grid;place-items:center;width:38px;height:38px;border-radius:8px;color:#737975;transition:background .18s}
+.yxViews button:hover{background:var(--surface)}
+.yxViews button[aria-pressed=true]{color:var(--green);background:#eef7f1}
+.yxResults{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:52px 28px}
+.yxResults.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:44px 22px}
+.yxCard{display:grid;grid-row:span 7;grid-template-rows:subgrid;row-gap:8px;text-align:left;font:inherit;font-size:15px;background:white;padding:0;min-width:0;align-items:start}
+.yxCard.other .yxFeature{grid-row:span 4}
+.yxImage{overflow:hidden;width:100%;aspect-ratio:4/3;display:grid;place-items:center;background:var(--surface);border-radius:14px;min-width:0;position:relative}
+.yxImage img{position:absolute;width:90%;height:65%;object-fit:contain;mix-blend-mode:multiply;transform:rotate(-25deg)}
+.other .yxImage img,.yxImage.other img{transform:none;height:84%;width:84%}
+.yxCard strong{font-size:30px;font-weight:500;letter-spacing:-.035em;margin-top:12px}
+.four .yxCard{font-size:14px;row-gap:6px}
+.four .yxCard strong{font-size:25px}
+.yxFeature{font-size:17px;line-height:1.45;margin-bottom:8px}
+.four .yxFeature{font-size:16px}
+.yxMeta,.yxRange span{color:#69716b}
+.yxRange{display:grid;grid-template-columns:8em 1fr;font-variant-numeric:tabular-nums}
+.yxAction{color:var(--green);margin-top:10px;align-self:end}
+.yxCard:hover .yxAction{text-decoration:underline;text-underline-offset:4px}
+.yxResults.list{display:block}
+.list .yxCard{width:100%;grid-template-columns:clamp(100px,9vw,130px) 1.2fr 1fr 1.8fr 1fr 1fr .82fr;grid-template-rows:auto;align-items:center;gap:14px;min-height:112px;padding:12px 0;border-bottom:1px solid #e3e6e2;font-size:14px}
+.list .yxCard:hover{background:#fafbf9}
+.list .yxCard strong{font-size:clamp(17px,1.4vw,22px);margin:0}
+.list .yxFeature{font-size:14px;margin:0}
+.list .yxCard.other .yxFeature{grid-column:3/7;grid-row:auto}
+.list .yxRange{display:flex;flex-direction:column;gap:6px}
+.list .yxAction{align-self:center;text-align:right;margin:0}
+html:has(.yxDrawer[open]){overflow:hidden}
+dialog.yxDrawer{inset:0 0 0 auto;margin:0;width:min(58vw,960px);max-width:100%;height:100dvh;max-height:none;border-radius:0;box-shadow:none;padding:0;overflow:auto;overscroll-behavior:contain}
+.yxDrawer[open]{animation:yxSlide .28s ease-out}
+@keyframes yxSlide{from{transform:translateX(100%)}to{transform:translateX(0)}}
+.yxDrawer::backdrop{background:#14251e55;backdrop-filter:none}
+.yxHead{position:sticky;top:0;z-index:2;background:white;display:flex;align-items:center;justify-content:space-between;padding:20px 5%}
+.yxHead h2{margin:0}
+.yxHead button{padding:10px;background:none;font-size:16px}
+.yxBody{padding:0 5% 48px}
+.yxBody .yxImage{aspect-ratio:2.35;margin-bottom:24px}
+.yxBody .yxImage:not(.other) img{transform:rotate(-12deg);width:82%}
+.yxBody p{margin:12px 0;line-height:1.6}
+.yxBody .comparison{margin:24px 0}
+.yxBody .comparison :is(th,td){padding:14px 5px}
+@media(max-width:1140px){
+ .yxBody .comparison button{display:block;margin:0 0 8px}
+ .yxBody .comparison table{font-size:13px}
+}
+@media(max-width:1023px){
+ .yxResults,.yxResults.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+ dialog.yxDrawer{width:100%}
+ .list .yxCard{grid-template-columns:110px 1fr 1fr 1fr;gap:6px 12px}
+ .list .yxImage{grid-row:1/4}
+ .list .yxFeature,.list .yxCard.other .yxFeature{grid-row:2;grid-column:2/-1}
+ .list .yxRange{flex-direction:row;flex-wrap:wrap;grid-row:3;grid-column:span 1}
+ .list .yxAction{grid-column:4;grid-row:1}
+}
+@media(max-width:767px){
+ .yxResults,.yxResults.four{grid-template-columns:minmax(0,1fr);row-gap:38px}
+ .yxCard strong{font-size:26px}
+ .list .yxCard{grid-template-columns:24% 1fr 1fr;font-size:12px;column-gap:8px}
+ .list .yxMeta{text-align:right}
+ .list .yxFeature{font-size:13px}
+ .list .yxRange{display:grid;gap:3px}
+ .list .yxAction{grid-row:4;grid-column:2/-1;text-align:left}
+ .list .yxCard strong{font-size:16px;overflow-wrap:anywhere}
+ .yxBody .comparison :is(th,td){padding:12px 2px;font-size:12px}
+ .yxBody .comparison th[scope]{max-width:28vw}
+ #products .totals{gap:8px}
+ .totals>span{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.yxDrawer[open]{animation:none}}
+.yxResults,.yxResults.four{row-gap:0}
+.yxResults:not(.list) .yxCard{margin-bottom:52px}
+.yxResults.four .yxCard{margin-bottom:44px}

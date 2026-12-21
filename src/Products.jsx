@@ -213,38 +213,112 @@ function Options({label,values,value,change,format=x=>x,en}){
  {['',...values].map(v=><button key={v} aria-pressed={v===value} onClick={()=>change(v)}>{v?format(v):en?'All':'全部'}</button>)}
  </div></div>
 }
-function Series({rows,en,focus,exact,url}){
- const r=rows[0],ref=useRef(null);
- const range=key=>{
-   const values=rows.map(m=>Number(m[key]));
-   return [...new Set([Math.min(...values),Math.max(...values)])].join('–');
- };
- const [open,setOpen]=useState(focus);
+function range(rows,key){
+ const values=rows.map(m=>Number(m[key]));
+ return [...new Set([Math.min(...values),Math.max(...values)])].join('–');
+}
+const preference=()=>innerWidth>=1440?'wide':innerWidth>=1024?'desktop':innerWidth>=768?'tablet':'phone';
+function readView(){
+ try{
+  const view=localStorage.getItem('yx-view-'+preference());
+  if(view==='list'||(view==='four'&&innerWidth>=1440))return view;
+ }catch{}
+ return 'grid';
+}
+function ViewIcon({count}){
+ const size=18/count;
+ return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
+ {count?Array.from({length:count*count},(_,i)=><rect key={i} x={4+i%count*size} y={4+Math.floor(i/count)*size} width={size-2} height={size-2} rx=".45"/>)
+ :<path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/>}
+ </svg>
+}
+function Results({groups,others,rows,params,setParams,en,exact,url,localize,reset}){
+ const t=(a,b)=>en?a:b;
+ const [view,setView]=useState(readView);
+ const [width,resize]=useState(innerWidth);
+ const trigger=useRef(null);
+ const cards=[...groups.map(id=>({id,items:catalogue.filter(m=>m.series===id)})),...others];
+ const active=cards.find(c=>c.id===(params.get('detail')||params.get('featured')));
+ useEffect(()=>{
+  function adapt(){resize(innerWidth);setView(readView())}
+  addEventListener('resize',adapt);
+  return ()=>removeEventListener('resize',adapt);
+ },[]);
+ function choose(mode){
+  setView(mode);
+  try{localStorage.setItem('yx-view-'+preference(),mode)}catch{}
+ }
+ function open(c,e){
+  trigger.current=e.currentTarget;
+  const next=new URLSearchParams(params);
+  next.set('detail',c.id);
+  history.pushState({drawer:true},'',url('products/?'+next));
+  setParams(next)
+ }
+ function close(){
+  if(history.state?.drawer){history.back();return}
+  const next=new URLSearchParams(params);
+  if(next.has('featured'))next.set('series',next.get('featured'));
+  next.delete('featured');next.delete('detail');
+  history.replaceState(null,'',url('products/'+(next.size?'?'+next:'')));
+  setParams(next)
+ }
+ const count=width>=1024?3:width>=768?2:1;
+ const modes=[['grid',count,t(count+'-column grid',count+' 列网格')],...(width>=1440?[['four',4,t('4-column grid','4 列网格')]]:[]),['list',0,t('Compact list','紧凑列表')]];
+ const name=c=>c.items?c.id:localize(c.name,en?'en':'zh');
+ const image=c=>c.items?motorImages[c.items[0].page]:A+c.img;
+ return <>
+ <div className="totals"><span role="status">
+ {(groups.length>0||!others.length)&&t(groups.length+' series / '+rows.length+' models','共 '+groups.length+' 个系列 / '+rows.length+' 个型号')}
+ {!!others.length&&<>{groups.length>0?' · ':''}{t(others.length+' product groups',others.length+' 个产品类别')}</>}
+ </span><button className="textLink" onClick={reset}>{t('Reset filters','重置筛选')}</button>
+ <div className="yxViews" role="group" aria-label={t('View','浏览模式')}>
+ {modes.map(([mode,n,label])=><button key={mode} title={label} aria-label={label} aria-pressed={mode===view} onClick={()=>choose(mode)}><ViewIcon count={n}/></button>)}
+ </div></div>
+ <div className={'yxResults '+view}>
+ {cards.map(c=>{
+ const r=c.items?.[0];
+ return <button type="button" className={'yxCard'+(r?'':' other')} aria-haspopup="dialog" key={c.id} onClick={e=>open(c,e)}>
+ <span className="yxImage"><img loading="lazy" src={image(c)} alt=""/></span>
+ <strong>{name(c)}</strong>
+ {r&&<span className="yxMeta">{r.power} · Φ{r.diameter} mm</span>}
+ <span className="yxFeature">{r?features(r,en):localize(c.desc,en?'en':'zh')}</span>
+ {r&&[['torque',t('Rated torque','额定扭矩'),'N·m'],['speed',t('Rated speed','额定转速'),'rpm']].map(([k,label,unit])=>
+ <span key={k} className="yxRange"><span>{label}</span>{range(c.items,k)} {unit}</span>)}
+ <span className="yxAction">{r&&view!=='list'?t('Models & specifications','查看型号及参数'):t('Details','查看详情')} →</span>
+ </button>
+ })}
+ </div>
+ {!cards.length&&<p className="empty">{t('No matching products. Try resetting the filters.','未找到相关产品，请尝试重置筛选。')}</p>}
+ {active&&<Drawer key={active.id} card={active} title={name(active)} image={image(active)} desc={active.desc&&localize(active.desc,en?'en':'zh')} {...{en,exact,url,close,trigger}}/>}
+ </>
+}
+function Drawer({card,title,image,desc,en,exact,url,close,trigger}){
+ const rows=card.items,r=rows?.[0],panel=useRef(null);
  const [detail,setDetail]=useState('');
  const t=(a,b)=>en?a:b;
- const quote=name=>url('contact/?'+new URLSearchParams({series:r.series,...(name?{product:name}:{})}));
- useEffect(()=>{
-  if(focus){
-   setOpen(true);
-   const frame=requestAnimationFrame(()=>ref.current?.querySelector(exact?'.target':'table')?.scrollIntoView({block:'center',behavior:'instant'}));
-   return ()=>cancelAnimationFrame(frame);
+ const quote=name=>url('contact/?'+new URLSearchParams(r?{series:r.series,...(name?{product:name}:{})}:{product:title}));
+ React.useLayoutEffect(()=>{
+  const node=panel.current,button=trigger.current;
+  const y=window.scrollY;
+  node.showModal();
+  const target=node.querySelector('.target');
+  if(target)node.scrollTop=target.getBoundingClientRect().top-node.clientHeight/2;
+  return ()=>{
+   node.close();
+   button?.focus({preventScroll:true});
+   window.scrollTo({top:y,behavior:'instant'});
   }
- },[focus,exact]);
- return <article className="motorRow" ref={ref}>
- <div className="featured"><div className="productStage">
- <img loading="lazy" src={motorImages[r.page]} alt={r.series}/><small>YONGXIN · {r.series}</small></div>
- <div className="featureCopy"><p className="eyebrow">{r.power} · {t('TUBULAR MOTORS','管状电机')}</p>
- <h2 className="modelName">{r.series}</h2><div className="greenRule"/>
- <h3>Φ{r.diameter} {t('Tubular motor','管状电机')}</h3><p className="featureLead">{features(r,en)}</p>
- <p className="muted">{r.series==='YX35S'?t('Compact drive for roller blinds, zebra blinds, skylight shades and projection screens.','紧凑型驱动，适用于卷帘、斑马帘、天窗帘与投影幕。'):t(
-  'Rated torque: '+range('torque')+' N·m. Rated speed: '+range('speed')+' rpm.',
-  '额定扭矩 '+range('torque')+' N·m，额定转速 '+range('speed')+' rpm。')}</p>
- <div className="specs"><div><small>{t('Supply','供电')}</small><strong>{r.power}</strong></div>
- <div><small>{t('Diameter','管径')}</small><strong>{r.diameter} mm</strong></div></div>
- <div className="seriesActions"><button className="button" aria-expanded={open} onClick={()=>setOpen(!open)}>
- {open?t('Hide models ↑','收起型号 ↑'):t('Models & specifications ↓','查看全部型号及参数 ↓')}</button>
- <a className="textLink" href={quote()}>{t('Enquire about series →','咨询该系列 →')}</a></div></div></div>
- {open&&<div className="comparison"><table aria-label={r.series}>
+ },[]);
+ return <dialog className="yxDrawer" ref={panel} aria-labelledby="yxTitle" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===panel.current&&e.clientX<panel.current.getBoundingClientRect().left)close()}}>
+ <div className="yxHead"><h2 id="yxTitle">{title}</h2><button onClick={close} aria-label={t('Close','关闭')}>{t('Close','关闭')} ×</button></div>
+ <div className="yxBody">
+ <div className={'yxImage'+(r?'':' other')}><img src={image} alt={title}/></div>
+ {r?<><h3>Φ{r.diameter} {t('Tubular motor','管状电机')}</h3>
+ <p>{features(r,en)}</p>
+ <p>{r.series==='YX35S'?t('Compact drive for roller blinds, zebra blinds, skylight shades and projection screens.','紧凑型驱动，适用于卷帘、斑马帘、天窗帘与投影幕。'):t('Rated torque: ','额定扭矩 ')+range(rows,'torque')+' N·m · '+t('Rated speed: ','额定转速 ')+range(rows,'speed')+' rpm'}</p>
+ <p>{t('Supply','供电')} · {r.power}　{t('Diameter','管径')} · {r.diameter} mm</p>
+<div className="comparison"><table aria-label={r.series}>
  <thead><tr>{(en?['Model','Rated torque','Rated speed','Actions']:['产品型号','额定扭矩','额定转速','操作']).map(x=><th key={x}>{x}</th>)}</tr></thead>
  <tbody>{rows.map(m=>{
  const spec=extra.get(m.name);
@@ -256,13 +330,15 @@ function Series({rows,en,focus,exact,url}){
  {[ [t('Diameter','管径'),m.diameter+' mm'],[t('Supply','供电'),m.power], [t('Features','特点'),features(m,en)],
  ...(spec?[[t('Voltage / frequency','电压 / 频率'),'230V / 50Hz'],[t('Power','功率'),spec[3]+' W'],[t('Current','电流'),spec[4]+' A'],
  [t('Protection','防护等级'),'IP44'],[t('Running time','运行时间'),'4 min'],[t('Maximum turns','最大圈数'),'39'],['L1 / L2','522 / 450 mm']]:[])].map(([k,v])=><span key={k}>{k} · {v}</span>)}
- </div></td></tr>}</React.Fragment>})}</tbody></table></div>}
- </article>
+ </div></td></tr>}</React.Fragment>})}</tbody></table></div>
+ </>:<p>{desc}</p>}
+ <a className="button" href={quote()}>{r?t('Enquire about series →','咨询该系列 →'):t('Enquire about this product →','咨询此产品 →')}</a>
+ </div></dialog>
 }
 export default function Products({lang,localize,families,url}){
  const en=lang==='en',t=(a,b)=>en?a:b;
  const [params,setParams]=useState(()=>new URLSearchParams(location.search));
- const [selected,select]=useState(null),dialog=useRef();
+
  useEffect(()=>{
   const back=()=>setParams(new URLSearchParams(location.search));
   addEventListener('popstate',back);return ()=>removeEventListener('popstate',back);
@@ -309,13 +385,6 @@ export default function Products({lang,localize,families,url}){
  <Options en={en} label={t('Diameter','电机管径')} values={diameters} value={diameter} format={d=>'Φ'+d+' mm'} change={diameter=>update({diameter,series:''})}/>
  <Options en={en} label={t('Series','产品系列')} values={seriesList} value={series} change={series=>update({series})}/>
  </>}
- <div className="totals"><span role="status">{(tubular||category==='all')&&t(groups.length+' series / '+rows.length+' models','共 '+groups.length+' 个系列 / '+rows.length+' 个型号')}
- {!!others.length&&(category==='all'?' · ':'')+t(others.length+' product groups',others.length+' 个产品类别')}</span>
- <button className="textLink" onClick={()=>update({},true)}>{t('Reset filters','重置筛选')}</button></div>
- {groups.map(id=><Series key={id} rows={exact?catalogue.filter(m=>m.series===id):rows.filter(m=>m.series===id)} en={en} url={url} exact={exact} focus={featured||!!exact}/>)}
- {!!others.length&&<div className="productGrid">{others.map(f=><button className="productCard" key={f.id} onClick={()=>{select(f);dialog.current.showModal()}}><div><img src={A+f.img} alt={f.name}/></div><small>{f.en}</small><h3>{f.name}<span>↗</span></h3><p>{f.desc}</p></button>)}</div>}
- {!groups.length&&!others.length&&<p className="empty">{t('No matching products. Try resetting the filters.','未找到相关产品，请尝试重置筛选。')}</p>}
- <dialog ref={dialog} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}><button className="close" onClick={()=>dialog.current.close()} aria-label="关闭产品详情">关闭 ×</button>
- {selected&&<><p className="eyebrow">{selected.en}</p><h2>{selected.name}</h2><img className="dialogProduct" src={A+selected.img} alt={selected.name}/><p>{selected.desc}</p><a className="button outline" href={url('contact/?product='+encodeURIComponent(en?selected.en:selected.name))}>咨询此产品</a></>}</dialog>
+ <Results {...{groups,others,rows,params,setParams,en,exact,url,localize}} reset={()=>update({},true)}/>
  </section>,lang)
 }
