@@ -1,3 +1,4 @@
+import FeaturedProduct from './FeaturedProduct.jsx';
 import {EnquiryForm} from './EnquiryForm.jsx';
 import {LegalLinks,LegalPage,CookieSettings,legalTitles} from './Legal.jsx';
 import {FactoryDetails,DownloadCenter,CompanyNews} from './CompanySections.jsx';
@@ -47,6 +48,7 @@ return localize(<><div id="top"/><header><a href={url("")} className="brand" ari
 <main className={page?'innerPage':''}>
 {!page&&<><section id="home" className="hero"><img className="heroImage" src={A+'motor-hero.png'} alt="甬欣橙色管状电机场景渲染"/><div className="heroCopy"><p className="eyebrow">精密驱动 · 智能生活</p><h1>精准驱动，<br/>每一次开合。</h1><p className="subtitle">交流与直流管状电机 · 窗帘电机 · 控制系统</p><a className="button" href={url("products/")}>查找适合的电机 <span aria-hidden="true">→</span></a></div><span className="heroNote">YONGXIN / TUBULAR MOTOR</span></section>
 <section className="familyTiles wrap" aria-label="产品分类">{families.map(f=><button key={f.id} onClick={()=>choose(f.id)}><span>{f.name}</span><span className="circle" aria-hidden="true">→</span><img src={A+f.img} alt={f.name}/></button>)}</section>
+<FeaturedProduct lang={lang} localize={localize} onView={()=>location.assign(url('products/?category=motor&featured=YX35S'))}/>
 {application}
 <a className="homeAbout" href={url('about/')}>
 {about}
